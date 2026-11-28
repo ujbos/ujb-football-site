@@ -117,16 +117,24 @@ function showHome(member){
   member.name+"님 환영합니다. ("+member.role+")";
 }
 
-function menu(name){
- const area=document.getElementById("menuArea");
- area.innerHTML="";
- const title=document.createElement("h2");
- title.textContent=name;
- const info=document.createElement("p");
- info.textContent="해당 기능을 연결하는 작업을 진행 중입니다.";
- area.append(title,info);
+const sectionMap={"회원 관리":"members","회비 관리":"dues","재정 관리":"finance","출석 관리":"attendance","일정 및 경기":"schedules","공지사항":"notices"};
+const fieldMap={schedules:[["event_type","구분"],["title","제목"],["event_date","날짜"],["start_time","시간"],["location","장소"],["description","내용"]],notices:[["category","분류"],["title","제목"],["content","내용"]],finance:[["tx_date","날짜"],["tx_type","수입/지출"],["category","항목"],["amount","금액(원)"],["description","내용"]],dues:[["member_no","회원번호"],["name","회원 이름"],["payment_plan","납부 방식"],["target_period","대상 기간"],["amount","금액(원)"],["pay_status","납부 상태"],["paid_date","납부일"]],attendance:[["event_date","날짜"],["event_title","행사명"],["member_no","회원번호"],["name","회원 이름"],["category","분류"],["att_status","출석 상태"],["note","비고"]]};
+async function clubRequest(action,section,data={}){const res=await fetch(PROJECT_URL+"/functions/v1/club-api",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({token:sessionStorage.getItem("ujb_token"),action,section,data})});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.message||"요청에 실패했습니다.");return result;}
+async function menu(name){
+ const area=document.getElementById("menuArea");area.replaceChildren();const section=sectionMap[name];if(!section)return;
+ const title=document.createElement("h2");title.textContent=name;area.append(title);
+ const status=document.createElement("p");status.textContent="자료를 불러오는 중입니다.";area.append(status);
+ const member=JSON.parse(sessionStorage.getItem("ujb_member")||"{}"),admin=member.role==="관리자";
+ if(admin&&fieldMap[section]){
+  const form=document.createElement("div");form.className="card";const heading=document.createElement("h3");heading.textContent="새 항목 등록";form.append(heading);const inputs={};
+  fieldMap[section].forEach(([key,label])=>{const input=document.createElement(key==="content"||key==="description"?"textarea":"input");input.placeholder=label;input.setAttribute("aria-label",label);if(key==="amount")input.type="number";if(["event_date","tx_date","paid_date"].includes(key))input.type="date";input.style.width="100%";input.style.margin="6px 0";input.style.padding="12px";inputs[key]=input;form.append(input);});
+  const save=document.createElement("button");save.textContent="등록하기";save.style.width="100%";save.onclick=async()=>{const data={};Object.keys(inputs).forEach(k=>data[k]=inputs[k].value.trim());try{await clubRequest("create",section,data);status.textContent="등록이 완료되었습니다.";await loadRows();}catch(e){status.textContent=e.message;}};form.append(save);area.append(form);
+ }
+ const list=document.createElement("div");area.append(list);
+ async function loadRows(){try{const result=await clubRequest("list",section);status.textContent=result.rows.length+"건의 자료";list.replaceChildren();if(!result.rows.length){const p=document.createElement("p");p.textContent="등록된 자료가 없습니다.";list.append(p);return;}
+ result.rows.forEach(row=>{const card=document.createElement("div");card.className="card";const head=document.createElement("h3");head.textContent=row.name||row.title||row.description||row.event_title||"기록";card.append(head);Object.entries(row).forEach(([k,v])=>{if(v==null||v===""||["name","title","description","event_title","member_no","tx_id","dues_id","post_id","schedule_id","att_id"].includes(k))return;const p=document.createElement("p");p.textContent=k+": "+String(v);card.append(p);});if(row.member_no){const p=document.createElement("p");p.textContent="회원번호: "+row.member_no;card.append(p);}if(row.description||row.content){const p=document.createElement("p");p.textContent=row.description||row.content;card.append(p);}list.append(card);});}catch(e){status.textContent=e.message;}}
+ await loadRows();
 }
-
 async function changePin(){
  const oldPin=document.getElementById("oldPin").value.trim();
  const newPin=document.getElementById("newPin").value.trim();
