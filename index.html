@@ -126,9 +126,27 @@ async function menu(name){
  const status=document.createElement("p");status.textContent="자료를 불러오는 중입니다.";area.append(status);
  const member=JSON.parse(sessionStorage.getItem("ujb_member")||"{}"),admin=member.role==="관리자";
  if(admin&&fieldMap[section]){
-  const form=document.createElement("div");form.className="card";const heading=document.createElement("h3");heading.textContent="새 항목 등록";form.append(heading);const inputs={};
-  fieldMap[section].forEach(([key,label])=>{const input=document.createElement(key==="content"||key==="description"?"textarea":"input");input.placeholder=label;input.setAttribute("aria-label",label);if(key==="amount")input.type="number";if(["event_date","tx_date","paid_date","joined_date"].includes(key))input.type="date";if(section==="members"&&key==="role")input.value="일반회원";if(section==="members"&&key==="category")input.value="정회원";if(section==="members"&&key==="payment_plan")input.value="연납";input.style.width="100%";input.style.margin="6px 0";input.style.padding="12px";inputs[key]=input;form.append(input);});
-  const save=document.createElement("button");save.textContent="등록하기";save.style.width="100%";save.onclick=async()=>{const data={};Object.keys(inputs).forEach(k=>data[k]=inputs[k].value.trim());try{await clubRequest("create",section,data);status.textContent="등록이 완료되었습니다.";await loadRows();}catch(e){status.textContent=e.message;}};form.append(save);area.append(form);
+  const form=document.createElement("div");form.className="card";const heading=document.createElement("h3");heading.textContent=section==="dues"?"회비 등록":section==="attendance"?"출석 등록":"새 항목 등록";form.append(heading);const inputs={};
+  const addField=(key,label,type="input",options=null)=>{const wrap=document.createElement("div");wrap.style.margin="8px 0";const lab=document.createElement("label");lab.textContent=label;lab.style.display="block";lab.style.color="#e0bd62";wrap.append(lab);let input;if(options){input=document.createElement("select");options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o);});}else input=document.createElement(type==="textarea"?"textarea":"input");input.setAttribute("aria-label",label);if(type==="date"||type==="number")input.type=type;input.style.width="100%";input.style.margin="6px 0";input.style.padding="12px";input.style.background="#111";input.style.color="white";input.style.border="1px solid #777";input.style.borderRadius="7px";inputs[key]=input;wrap.append(input);form.append(wrap);return input;};
+  if(section==="dues"||section==="attendance"){
+   try{
+    const mr=await clubRequest("list","members");const active=mr.rows.filter(x=>x.status==="활동");
+    addField("member_no","회원 선택","input",active.map(x=>[x.member_no,x.member_no+"번 · "+x.name]));
+    if(section==="dues"){
+     addField("target_period","대상 기간 (예: 2026년 연회비)");addField("amount","회비 금액 (원)","number");
+     addField("pay_status","납부 상태","input",[["미납","미납"],["완납","완납"]]);
+     addField("paid_date","납부일","date");
+    }else{
+     const dt=addField("event_date","출석 날짜","date");dt.value=new Date().toISOString().slice(0,10);
+     addField("event_title","행사명 (예: 정기모임 / 친선경기)");
+     addField("att_status","출석 상태","input",[["참석","참석"],["지각","지각"],["불참","불참"],["공결","공결"]]);
+     addField("note","비고");
+    }
+   }catch(err){status.textContent="회원 목록을 불러오지 못했습니다: "+err.message;}
+  }else{
+   fieldMap[section].forEach(([key,label])=>{const type=key==="content"||key==="description"?"textarea":key==="amount"?"number":["event_date","tx_date","paid_date","joined_date"].includes(key)?"date":"input";const input=addField(key,label,type);if(section==="members"&&key==="role")input.value="일반회원";if(section==="members"&&key==="category")input.value="정회원";if(section==="members"&&key==="payment_plan")input.value="연납";});
+  }
+  const save=document.createElement("button");save.textContent="등록하기";save.style.width="100%";save.onclick=async()=>{const data={};Object.keys(inputs).forEach(k=>data[k]=inputs[k].value.trim());if(section==="dues"&&data.pay_status==="완납"&&!data.paid_date)data.paid_date=new Date().toISOString().slice(0,10);try{await clubRequest("create",section,data);status.textContent="등록이 완료되었습니다.";await loadRows();}catch(e){status.textContent=e.message;}};form.append(save);area.append(form);
  }
  const list=document.createElement("div");area.append(list);
  async function loadRows(){try{const result=await clubRequest("list",section);status.textContent=result.rows.length+"건의 자료";list.replaceChildren();if(!result.rows.length){const p=document.createElement("p");p.textContent="등록된 자료가 없습니다.";list.append(p);return;}
