@@ -197,7 +197,8 @@ async function menu(name){
   }
   function updateCount(){
    const selected=members.filter(m=>currentFor(m).checked).length;
-   count.textContent="전체 "+members.length+"명 · 현재 표시 "+roster.children.length+"명 · 선택 "+selected+"명";
+   count.textContent="전체 "+members.length+"명 · 현재 표시 "+roster.children.length+"명 · 체크 "+selected+"명 (체크한 인원만 저장·집계)";
+   save.textContent="체크한 "+selected+"명 출석 저장";
    const visible=[...roster.children];
    all.checked=visible.length>0&&visible.every(c=>c._tick.checked);
    all.indeterminate=visible.some(c=>c._tick.checked)&&!all.checked;
@@ -222,7 +223,7 @@ async function menu(name){
   form.append(save);
   const exportBar=document.createElement("div");exportBar.style.display="flex";exportBar.style.flexWrap="wrap";exportBar.style.gap="8px";exportBar.style.marginTop="10px";
   function exportRows(){return members.map(m=>{const d=currentFor(m);return {no:graduationLabel(m),name:m.name,status:d.checked?d.status:"미체크"};});}
-  const excel=document.createElement("button");excel.textContent="엑셀 파일 다운로드";excel.onclick=()=>{if(!event.value.trim()){status.textContent="행사명을 먼저 입력해 주세요.";return;}const rows=exportRows();const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");const table="<table border='1'><tr><th colspan='4'>의정부고등학교 축구동우회 출석부</th></tr><tr><td>행사명</td><td>"+esc(event.value)+"</td><td>날짜</td><td>"+esc(date.value)+"</td></tr><tr><th>졸업기수</th><th>회원명</th><th>출석 상태</th><th>비고</th></tr>"+rows.map(r=>"<tr><td>"+esc(r.no)+"</td><td>"+esc(r.name)+"</td><td>"+esc(r.status)+"</td><td></td></tr>").join("")+"</table>";const blob=new Blob(["\ufeff<html><head><meta charset='utf-8'></head><body>"+table+"</body></html>"],{type:"application/vnd.ms-excel;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="출석부_"+date.value+".xls";a.click();URL.revokeObjectURL(a.href);};
+  const excel=document.createElement("button");excel.textContent="엑셀 파일 다운로드(CSV)";excel.onclick=()=>{if(!event.value.trim()){status.textContent="행사명을 먼저 입력해 주세요.";return;}const rows=exportRows();const esc=s=>String(s??"").replace(/"/g,'""');const csv=[["행사명",event.value],["날짜",date.value],[],["졸업기수","회원명","출석 상태","비고"],...rows.map(r=>[r.no,r.name,r.status,""])].map(row=>row.map(v=>'"'+esc(v)+'"').join(",")).join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="출석부_"+date.value+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);status.textContent="엑셀에서 열 수 있는 CSV 파일 다운로드를 시작했습니다.";};
   const png=document.createElement("button");png.textContent="출석부 사진(PNG) 다운로드";png.onclick=()=>{if(!event.value.trim()){status.textContent="행사명을 먼저 입력해 주세요.";return;}const rows=exportRows(),width=1000,rowH=42,height=180+rows.length*rowH;const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");let body='<rect width="100%" height="100%" fill="#ffffff"/><text x="40" y="55" font-size="30" font-weight="bold" fill="#222">의정부고등학교 축구동우회 출석부</text><text x="40" y="95" font-size="21" fill="#333">행사: '+esc(event.value)+'　 날짜: '+esc(date.value)+'</text><text x="40" y="145" font-size="18" font-weight="bold" fill="#333">졸업기수　　회원명　　　　　　　　　출석 상태</text>';rows.forEach((r,i)=>{const y=180+i*rowH;body+='<line x1="35" y1="'+(y-25)+'" x2="965" y2="'+(y-25)+'" stroke="#ddd"/><text x="45" y="'+y+'" font-size="19" fill="#222">'+esc(r.no)+'</text><text x="220" y="'+y+'" font-size="19" fill="#222">'+esc(r.name)+'</text><text x="700" y="'+y+'" font-size="19" fill="#222">'+esc(r.status)+'</text>';});const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+body+'</svg>';const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;canvas.getContext("2d").drawImage(img,0,0);canvas.toBlob(blob=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="출석부_"+date.value+".png";a.click();URL.revokeObjectURL(a.href);},"image/png");};img.onerror=()=>status.textContent="사진 파일을 만드는 중 오류가 발생했습니다.";img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);};
   exportBar.append(excel,png);form.append(exportBar);area.append(form);
  }
@@ -284,7 +285,14 @@ async function menu(name){
    const won=n=>new Intl.NumberFormat("ko-KR").format(n)+"원";
    [["전체 회비",result.rows.length+"건 · "+won(result.rows.reduce((s,x)=>s+(Number(x.amount)||0),0))],["완납",paid.length+"건 · "+won(paid.reduce((s,x)=>s+(Number(x.amount)||0),0))],["미납",unpaid.length+"건 · "+won(unpaid.reduce((s,x)=>s+(Number(x.amount)||0),0))]].forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+v;summary.append(p);});
   }else{
-   ["참석","지각","불참","공결"].forEach(st=>{const p=document.createElement("p");p.textContent=st+": "+result.rows.filter(x=>x.att_status===st).length+"건";summary.append(p);});
+   const latestDate=result.rows.map(x=>String(x.event_date||"")).filter(Boolean).sort().reverse()[0];
+   const latestRows=result.rows.filter(x=>x.event_date===latestDate);
+   const eventNames=[...new Set(latestRows.map(x=>x.event_title||"행사명 미기재"))];
+   const latestTitle=document.createElement("p");latestTitle.textContent="최근 출석일: "+(latestDate||"기록 없음")+(eventNames.length?" · "+eventNames.join(", "):"");latestTitle.style.color="#e0bd62";summary.append(latestTitle);
+   const total=latestRows.length,attended=latestRows.filter(x=>["참석","지각"].includes(x.att_status)).length;
+   const ratio=total?Math.round(attended/total*100):0;
+   const rate=document.createElement("p");rate.textContent="최근 출석 집계: 기록 "+total+"명 · 참석 "+latestRows.filter(x=>x.att_status==="참석").length+"명 · 지각 "+latestRows.filter(x=>x.att_status==="지각").length+"명 · 불참 "+latestRows.filter(x=>x.att_status==="불참").length+"명 · 공결 "+latestRows.filter(x=>x.att_status==="공결").length+"명 · 참석률 "+ratio+"%";summary.append(rate);
+   ["참석","지각","불참","공결"].forEach(st=>{const p=document.createElement("p");p.textContent=st+": "+result.rows.filter(x=>x.att_status===st).length+"건 (전체 누적)";summary.append(p);});
   }
   list.append(summary);
  }
