@@ -229,7 +229,7 @@ async function menu(name){
   exportBar.append(excel,png);form.append(exportBar);area.append(form);
  }
  const list=document.createElement("div");area.append(list);
- async function loadRows(){try{const result=await clubRequest("list",section);let memberRoster=[];if(["members","dues","attendance"].includes(section)){memberRoster=section==="members"?result.rows:(await clubRequest("list","members")).rows;result.rows=sortByGraduation(result.rows,memberRoster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
+ async function loadRows(){try{const result=await clubRequest("list",section);let memberRoster=[];if(["members","dues","attendance"].includes(section)){memberRoster=section==="members"?result.rows:(section==="attendance"?(await clubRequest("attendance_dashboard","members")).rows:(await clubRequest("list","members")).rows);result.rows=sortByGraduation(result.rows,memberRoster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
  if(section==="finance"){
   const transactions=result.rows||[],snapshot=(result.snapshots||[])[0];
   const won=n=>new Intl.NumberFormat("ko-KR").format(Number(n)||0)+"원";
