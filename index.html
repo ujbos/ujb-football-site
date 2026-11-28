@@ -150,6 +150,16 @@ async function menu(name){
  }
  const list=document.createElement("div");area.append(list);
  async function loadRows(){try{const result=await clubRequest("list",section);status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
+ if(section==="finance"&&(result.snapshots||[]).length){
+  const snap=result.snapshots[0],summary=document.createElement("div");summary.className="card";
+  const title=document.createElement("h3");title.textContent=snap.period_label+" · 재정 결산";summary.append(title);
+  const won=n=>new Intl.NumberFormat("ko-KR").format(Number(n)||0)+"원";
+  [["이월액",snap.carry_forward],["수입 합계",snap.income_total],["지출 합계",snap.expense_total],["결산 잔액",snap.closing_balance]].forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);if(k==="결산 잔액")p.style.color="#e0bd62";summary.append(p);});
+  const inc=document.createElement("h4");inc.textContent="수입 내역";summary.append(inc);Object.entries(snap.income_breakdown||{}).forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);summary.append(p);});
+  const exp=document.createElement("h4");exp.textContent="지출 내역";summary.append(exp);Object.entries(snap.expense_breakdown||{}).forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);summary.append(p);});
+  const plans=document.createElement("p");plans.textContent="활동 회원 회비 방식: "+Object.entries(result.memberPlanCounts||{}).map(([k,v])=>k+" "+v+"명").join(" · ");summary.append(plans);
+  const source=document.createElement("small");source.textContent="자료 출처: "+(snap.source_file||"업로드 결산 자료")+" (결산 요약 자료이며 개별 거래 내역과 구분)";source.style.color="#aaa";summary.append(source);list.append(summary);
+ }
  if(section==="dues"||section==="attendance"){
   const summary=document.createElement("div");summary.className="card";const sh=document.createElement("h3");sh.textContent=section==="dues"?"회비 현황 요약":"출석 현황 요약";summary.append(sh);
   if(section==="dues"){
