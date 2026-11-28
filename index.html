@@ -32,8 +32,8 @@ footer{text-align:center;color:#777;padding:25px}
 <main>
 <div class="card login" id="loginBox">
 <h2>회원 로그인</h2>
-<p>회원번호와 개인 PIN을 입력해 주세요.</p>
-<input id="memberNo" placeholder="회원번호 예: UJB-001">
+<p>회원 이름과 개인 PIN을 입력해 주세요.</p>
+<input id="memberName" autocomplete="username" placeholder="회원 이름">
 <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 PIN">
 <button id="loginBtn" onclick="login()">로그인</button>
 <div id="message"></div>
@@ -63,13 +63,13 @@ const PROJECT_URL = "https://zaqsnmagfrnbmzagjiwc.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_a7UuPTSM9OJ4Zx4VKtTqWw_rbyTd32r";
 
 async function login(){
- const no=document.getElementById("memberNo").value.trim();
+ const name=document.getElementById("memberName").value.trim();
  const pin=document.getElementById("pin").value.trim();
  const msg=document.getElementById("message");
  const btn=document.getElementById("loginBtn");
 
- if(!no || !/^[0-9]{4}$/.test(pin)){
-  msg.textContent="회원번호와 4자리 PIN을 입력해 주세요.";
+ if(!name || !/^[0-9]{4}$/.test(pin)){
+  msg.textContent="회원 이름과 4자리 PIN을 입력해 주세요.";
   return;
  }
  btn.disabled=true;
@@ -84,7 +84,7 @@ async function login(){
     "apikey":PUBLISHABLE_KEY,
     "Authorization":"Bearer "+PUBLISHABLE_KEY
    },
-   body:JSON.stringify({member_no:no,pin:pin})
+   body:JSON.stringify({name:name,pin:pin})
   });
   const result=await response.json();
   if(!response.ok || !result.success){
