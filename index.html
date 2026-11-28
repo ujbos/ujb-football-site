@@ -302,16 +302,17 @@ async function menu(name){
    const total=latestRows.length,attended=latestRows.filter(x=>["참석","지각"].includes(x.att_status)).length;
    const ratio=total?Math.round(attended/total*100):0;
    const rate=document.createElement("p");rate.textContent="최근 출석 집계: 기록 "+total+"명 · 참석 "+latestRows.filter(x=>x.att_status==="참석").length+"명 · 지각 "+latestRows.filter(x=>x.att_status==="지각").length+"명 · 불참 "+latestRows.filter(x=>x.att_status==="불참").length+"명 · 공결 "+latestRows.filter(x=>x.att_status==="공결").length+"명 · 참석률 "+ratio+"%";summary.append(rate);
-   const personal=document.createElement("div");personal.style.cssText="margin-top:14px;border-top:1px solid #806b35;padding-top:10px";
-   personal.dataset.attendanceDashboard="true";
-   const ph=document.createElement("h4");ph.textContent="2026년 출석횟수 순위";ph.style.color="#e0bd62";personal.append(ph);
-   const counted=memberRoster.filter(m=>m.status==="활동"&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined&&Number.isFinite(Number(m.annual_attendance_count)));
-   const byCount=[...counted].sort((a,b)=>Number(b.annual_attendance_count)-Number(a.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
-   const byLeast=[...counted].sort((a,b)=>Number(a.annual_attendance_count)-Number(b.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
-   const makeRank=(title,rows)=>{const h=document.createElement("h4");h.textContent=title;h.style.cssText="color:#e0bd62;margin:14px 0 6px";personal.append(h);const t=document.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;font-size:14px";const hr=document.createElement("tr");["순위","졸업기수 · 회원명","출석횟수"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;text-align:left;border-bottom:1px solid #806b35";hr.append(th);});t.append(hr);rows.forEach((m,i)=>{const tr=document.createElement("tr");[String(i+1)+"위",graduationLabel(m)+" · "+m.name,Number(m.annual_attendance_count)+"회"].forEach((value,j)=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border-bottom:1px solid #333;text-align:"+(j===2?"right":"left");tr.append(td);});t.append(tr);});personal.append(t);};
-   makeRank("출석 많이 한 회원 1~10위",byCount.slice(0,10));
-   makeRank("출석 적게 한 회원 1~5위",byLeast.slice(0,5));
-   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="2026년 출석 엑셀 기준 · 원본에 없던 4명은 전달받은 출석횟수로 반영했습니다.";personal.append(note);
+   const personal=document.createElement("section");personal.className="card";personal.style.cssText="display:block!important;visibility:visible!important;margin:16px 0;padding:16px;border:2px solid #c9a64b;border-radius:12px;background:#202126;color:#fff";
+   const ph=document.createElement("h3");ph.textContent="2026년 출석 랭킹 대시보드";ph.style.cssText="display:block;color:#f0cf68;margin:0 0 12px";personal.append(ph);
+   const counted=memberRoster.filter(m=>m.status==="활동"&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined&&String(m.annual_attendance_count).trim()!==""&&Number.isFinite(Number(m.annual_attendance_count)));
+   const cohort=m=>{const match=String(m.note||"").match(/졸업기수\s*:\s*(\d+)\s*회/);return match?Number(match[1]):999999;};
+   const sortName=(a,b)=>cohort(a)-cohort(b)||String(a.name||"").localeCompare(String(b.name||""),"ko");
+   const byCount=[...counted].sort((a,b)=>Number(b.annual_attendance_count)-Number(a.annual_attendance_count)||sortName(a,b));
+   const byLeast=[...counted].sort((a,b)=>Number(a.annual_attendance_count)-Number(b.annual_attendance_count)||sortName(a,b));
+   const makeRank=(title,rows)=>{const box=document.createElement("div");box.style.cssText="display:block;margin:12px 0";const h4=document.createElement("h4");h4.textContent=title;h4.style.cssText="color:#e0bd62;margin:10px 0";box.append(h4);const table=document.createElement("table");table.style.cssText="display:table;width:100%;border-collapse:collapse;font-size:14px";const trh=document.createElement("tr");["순위","졸업기수 · 회원명","출석횟수"].forEach(v=>{const th=document.createElement("th");th.textContent=v;th.style.cssText="padding:9px 5px;text-align:left;border-bottom:1px solid #806b35";trh.append(th);});table.append(trh);rows.forEach((m,i)=>{const tr=document.createElement("tr");[String(i+1)+"위",graduationLabel(m)+" · "+m.name,Number(m.annual_attendance_count)+"회"].forEach((v,j)=>{const td=document.createElement("td");td.textContent=v;td.style.cssText="padding:9px 5px;border-bottom:1px solid #444;text-align:"+(j===2?"right":"left");tr.append(td);});table.append(tr);});box.append(table);personal.append(box);};
+   if(counted.length){makeRank("출석 많이 한 회원 1~10위",byCount.slice(0,10));makeRank("출석 적게 한 회원 1~5위",byLeast.slice(0,5));}
+   else{const empty=document.createElement("p");empty.textContent="출석 순위 자료를 불러오지 못했습니다. 회원 출석횟수 자료를 확인해 주세요.";personal.append(empty);}
+   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#bbb";note.textContent="출석횟수 자료가 등록된 활동 회원 "+counted.length+"명 기준";personal.append(note);
    summary.append(personal);
   }
   list.append(summary);
