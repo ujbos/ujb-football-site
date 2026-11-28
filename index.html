@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -6,52 +7,121 @@
 <title>의정부고 축구동우회</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101114;color:#f5f5f5;font-family:Arial,sans-serif}
-header{background:#171717;border-bottom:2px solid #c6a34a;padding:24px;text-align:center}
-h1{color:#d8b65b;margin:0;font-size:25px}
-header p{color:#aaa;margin:9px 0 0}
-main{max-width:950px;margin:25px auto;padding:15px}
-.welcome{background:#202126;border:1px solid #806b35;border-radius:12px;padding:25px;text-align:center}
+body{margin:0;background:#101114;color:#fff;font-family:Arial,sans-serif}
+header{background:#191919;padding:24px;text-align:center;border-bottom:2px solid #c6a34a}
+h1{color:#e0bd62;margin:0;font-size:23px}
+header p{color:#aaa}
+main{max-width:850px;margin:30px auto;padding:16px}
+.card{background:#202126;border:1px solid #806b35;border-radius:13px;padding:24px;margin-bottom:18px}
 h2{color:#e0bd62}
-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
-nav button{background:#22242a;border:1px solid #806b35;color:#f5d77e;border-radius:10px;padding:20px;font-size:17px}
-nav button:active{background:#49402b}
-section{margin-top:20px;background:#202126;padding:20px;border-radius:12px}
-footer{text-align:center;color:#777;padding:30px;font-size:13px}
-@media(min-width:650px){nav{grid-template-columns:repeat(3,1fr)}}
+input{width:100%;padding:15px;margin:8px 0;background:#111;color:white;border:1px solid #777;border-radius:7px;font-size:17px}
+button{background:#c6a34a;color:#111;border:0;border-radius:8px;padding:15px;font-size:16px;font-weight:bold;cursor:pointer}
+.login button{width:100%;margin-top:10px}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+nav button{background:#292a2f;color:#f3d77f;border:1px solid #806b35}
+.hidden{display:none}
+#message{color:#ffcc75;margin-top:12px}
+footer{text-align:center;color:#777;padding:25px}
 </style>
 </head>
 <body>
 <header>
 <h1>의정부고등학교 축구동우회</h1>
-<p>1993 · UJB FOOTBALL CLUB</p>
+<p>UJB FOOTBALL CLUB · SINCE 1993</p>
 </header>
 <main>
-<div class="welcome">
-<h2>함께 뛰고, 함께하는 우리</h2>
-<p>의정부고 축구동우회 통합관리 홈페이지</p>
+<div class="card login" id="loginBox">
+<h2>회원 로그인</h2>
+<p>회원번호와 개인 PIN을 입력해 주세요.</p>
+<input id="memberNo" placeholder="회원번호 예: UJB-001">
+<input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 PIN">
+<button id="loginBtn" onclick="login()">로그인</button>
+<div id="message"></div>
 </div>
+
+<div class="card hidden" id="homeBox">
+<h2 id="welcome">환영합니다.</h2>
+<p>의정부고 축구동우회 통합관리 시스템</p>
 <nav>
-<button onclick="show('회원 관리')">회원 관리</button>
-<button onclick="show('회비 관리')">회비 관리</button>
-<button onclick="show('재정 관리')">재정 관리</button>
-<button onclick="show('출석 관리')">출석 관리</button>
-<button onclick="show('일정 및 경기')">일정 및 경기</button>
-<button onclick="show('공지사항')">공지사항</button>
-<button onclick="show('사진첩')">사진첩</button>
-<button onclick="show('자료실')">자료실</button>
-<button onclick="show('관리자 메뉴')">관리자 메뉴</button>
+<button onclick="menu('회원 관리')">회원 관리</button>
+<button onclick="menu('회비 관리')">회비 관리</button>
+<button onclick="menu('재정 관리')">재정 관리</button>
+<button onclick="menu('출석 관리')">출석 관리</button>
+<button onclick="menu('일정 및 경기')">일정 및 경기</button>
+<button onclick="menu('공지사항')">공지사항</button>
+<button onclick="menu('사진첩')">사진첩</button>
+<button onclick="menu('자료실')">자료실</button>
 </nav>
-<section id="content">
-<h2>환영합니다!</h2>
-<p>동우회 홈페이지가 준비 중입니다.</p>
-</section>
+<div id="menuArea"></div>
+<button onclick="logout()" style="margin-top:20px;width:100%">로그아웃</button>
+</div>
 </main>
 <footer>의정부고등학교 축구동우회 © 2026</footer>
+
 <script>
-function show(name){
-document.getElementById('content').innerHTML=
-'<h2>'+name+'</h2><p>이 메뉴는 서버 연결 후 기능을 활성화합니다.</p>';
+const PROJECT_URL = "https://zaqsnmagfrnbmzagjiwc.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_a7UuPTSM9OJ4Zx4VKtTqWw_rbyTd32r";
+
+async function login(){
+ const no=document.getElementById("memberNo").value.trim();
+ const pin=document.getElementById("pin").value.trim();
+ const msg=document.getElementById("message");
+ const btn=document.getElementById("loginBtn");
+
+ if(!no || !/^[0-9]{4}$/.test(pin)){
+  msg.textContent="회원번호와 4자리 PIN을 입력해 주세요.";
+  return;
+ }
+ btn.disabled=true;
+ btn.textContent="로그인 확인 중...";
+ msg.textContent="";
+
+ try{
+  const response=await fetch(PROJECT_URL+"/functions/v1/member-login",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":PUBLISHABLE_KEY,
+    "Authorization":"Bearer "+PUBLISHABLE_KEY
+   },
+   body:JSON.stringify({member_no:no,pin:pin})
+  });
+  const result=await response.json();
+  if(!response.ok || !result.success){
+   msg.textContent=result.message || "로그인에 실패했습니다.";
+   return;
+  }
+  sessionStorage.setItem("ujb_token",result.token);
+  sessionStorage.setItem("ujb_member",JSON.stringify(result.member));
+  showHome(result.member);
+ }catch(e){
+  msg.textContent="서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+ }finally{
+  btn.disabled=false;
+  btn.textContent="로그인";
+ }
+}
+
+function showHome(member){
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("homeBox").classList.remove("hidden");
+ document.getElementById("welcome").textContent=
+  member.name+"님 환영합니다. ("+member.role+")";
+}
+
+function menu(name){
+ const area=document.getElementById("menuArea");
+ area.innerHTML="";
+ const title=document.createElement("h2");
+ title.textContent=name;
+ const info=document.createElement("p");
+ info.textContent="해당 기능을 연결하는 작업을 진행 중입니다.";
+ area.append(title,info);
+}
+
+function logout(){
+ sessionStorage.clear();
+ location.reload();
 }
 </script>
 </body>
