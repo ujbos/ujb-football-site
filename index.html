@@ -17,7 +17,7 @@ h2{color:#e0bd62}
 input{width:100%;padding:15px;margin:8px 0;background:#111;color:white;border:1px solid #777;border-radius:7px;font-size:17px}
 button{background:#c6a34a;color:#111;border:0;border-radius:8px;padding:15px;font-size:16px;font-weight:bold;cursor:pointer}
 .login button{width:100%;margin-top:10px}
-*{box-sizing:border-box}.login-brand{text-align:center;margin:0 0 22px;padding:8px 0}.login-brand img{display:block;width:min(240px,70vw);height:auto;max-height:240px;object-fit:contain;margin:0 auto;filter:none;border-radius:4px}.login-intro{text-align:center;color:#ccc;margin:8px 0 18px}#loginBox{max-width:480px;margin:28px auto;padding:22px 24px 26px}#loginBox input{display:block;width:100%}@media(max-width:520px){#loginBox{margin:14px auto;padding:16px}.login-brand img{width:min(220px,68vw);max-height:220px}}
+*{box-sizing:border-box}.login-brand{text-align:center;margin:0 0 22px;padding:8px 0}.login-brand img{display:block;width:min(240px,70vw);height:auto;max-height:240px;object-fit:contain;margin:0 auto;filter:none;border:0;border-radius:0;background:transparent}.login-intro{text-align:center;color:#ccc;margin:8px 0 18px}#loginBox{max-width:480px;margin:28px auto;padding:22px 24px 26px}#loginBox input{display:block;width:100%}@media(max-width:520px){#loginBox{margin:14px auto;padding:16px}.login-brand img{width:min(220px,68vw);max-height:220px}}
 nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 nav button{background:#292a2f;color:#f3d77f;border:1px solid #806b35}
 .hidden{display:none}
@@ -32,7 +32,7 @@ footer{text-align:center;color:#777;padding:25px}
 </header>
 <main>
 <div class="card login" id="loginBox">
-<div class="login-brand"><img src="assets/ujb-football-logo.webp" alt="의정부고등학교 축구동우회 공식 로고"></div>
+<div class="login-brand"><img src="https://ujbos.github.io/ujb-football-site/assets/ujb-football-logo.webp?v=20261128" onerror="this.onerror=null;this.src='https://ujbos.github.io/ujb-football-site/assets/ujb-football-logo.jpg?v=20261128'" alt="의정부고등학교 축구동우회 공식 로고" width="240" height="240"></div>
 <p class="login-intro">회원 이름과 개인 PIN을 입력해 주세요.</p>
 <input id="memberName" autocomplete="username" placeholder="회원 이름">
 <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 PIN">
@@ -122,6 +122,20 @@ function showHome(member){
 const sectionMap={"회원 관리":"members","회비 관리":"dues","재정 관리":"finance","출석 관리":"attendance","일정 및 경기":"schedules","공지사항":"notices"};
 const fieldMap={members:[["name","회원 이름"],["phone","연락처"],["joined_date","가입일"],["category","회원 구분"],["position","포지션"],["payment_plan","회비 납부 방식"],["role","권한(일반회원/관리자)"],["note","비고"]],schedules:[["event_type","구분"],["title","제목"],["event_date","날짜"],["start_time","시간"],["location","장소"],["description","내용"]],notices:[["category","분류"],["title","제목"],["content","내용"]],finance:[["tx_date","날짜"],["tx_type","수입/지출"],["category","항목"],["amount","금액(원)"],["description","내용"]],dues:[["member_no","회원번호"],["name","회원 이름"],["payment_plan","납부 방식"],["target_period","대상 기간"],["amount","금액(원)"],["pay_status","납부 상태"],["paid_date","납부일"]],attendance:[["event_date","날짜"],["event_title","행사명"],["member_no","회원번호"],["name","회원 이름"],["category","분류"],["att_status","출석 상태"],["note","비고"]]};
 function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(new Error("파일을 읽을 수 없습니다."));reader.readAsDataURL(file);});}
+function graduationNumber(member){
+ const note=String(member?.note||"");
+ const match=note.match(/졸업기수\s*:\s*(\d+)\s*회/);
+ return match?Number(match[1]):Number.MAX_SAFE_INTEGER;
+}
+function sortByGraduation(rows,members=[]){
+ const byNo=new Map(members.map(m=>[String(m.member_no),m]));
+ return [...(rows||[])].sort((a,b)=>{
+  const ma=a.note!==undefined?a:(byNo.get(String(a.member_no))||a);
+  const mb=b.note!==undefined?b:(byNo.get(String(b.member_no))||b);
+  const ga=graduationNumber(ma),gb=graduationNumber(mb);
+  return ga-gb || String(a.name||"").localeCompare(String(b.name||""),"ko") || Number(a.member_no||0)-Number(b.member_no||0);
+ });
+}
 async function clubRequest(action,section,data={}){const res=await fetch(PROJECT_URL+"/functions/v1/club-api",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({token:localStorage.getItem("ujb_token"),action,section,data})});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.message||"요청에 실패했습니다.");return result;}
 async function menu(name){
  const area=document.getElementById("menuArea");area.replaceChildren();const section=sectionMap[name];if(!section)return;
@@ -132,7 +146,7 @@ async function menu(name){
   const form=document.createElement("div");form.className="card";const heading=document.createElement("h3");heading.textContent=section==="dues"?"회비 등록":"새 항목 등록";form.append(heading);const inputs={};
   const addField=(key,label,type="input",options=null)=>{const wrap=document.createElement("div");wrap.style.margin="8px 0";const lab=document.createElement("label");lab.textContent=label;lab.style.display="block";lab.style.color="#e0bd62";wrap.append(lab);let input;if(options){input=document.createElement("select");options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o);});}else input=document.createElement(type==="textarea"?"textarea":"input");input.setAttribute("aria-label",label);if(type==="date"||type==="number")input.type=type;input.style.width="100%";input.style.margin="6px 0";input.style.padding="12px";input.style.background="#111";input.style.color="white";input.style.border="1px solid #777";input.style.borderRadius="7px";inputs[key]=input;wrap.append(input);form.append(wrap);return input;};
   if(section==="dues"){
-   try{const mr=await clubRequest("list","members");const active=mr.rows.filter(x=>x.status==="활동");addField("member_no","회원 선택","input",active.map(x=>[x.member_no,x.member_no+"번 · "+x.name]));addField("target_period","대상 기간 (예: 2026년 연회비)");addField("amount","회비 금액 (원)","number");addField("pay_status","납부 상태","input",[["미납","미납"],["완납","완납"]]);addField("paid_date","납부일","date");}catch(err){status.textContent="회원 목록을 불러오지 못했습니다: "+err.message;}
+   try{const mr=await clubRequest("list","members");const active=sortByGraduation(mr.rows.filter(x=>x.status==="활동"));addField("member_no","회원 선택","input",active.map(x=>[x.member_no,(String(x.note||"").match(/졸업기수\\s*:\\s*\\d+\\s*회/)||["기수 미기재"])[0]+" · "+x.name]));addField("target_period","대상 기간 (예: 2026년 연회비)");addField("amount","회비 금액 (원)","number");addField("pay_status","납부 상태","input",[["미납","미납"],["완납","완납"]]);addField("paid_date","납부일","date");}catch(err){status.textContent="회원 목록을 불러오지 못했습니다: "+err.message;}
   }else{fieldMap[section].forEach(([key,label])=>{const type=key==="content"||key==="description"?"textarea":key==="amount"?"number":["event_date","tx_date","paid_date","joined_date"].includes(key)?"date":(section==="finance"&&key==="tx_type")?"input":"input";const opts=(section==="finance"&&key==="tx_type")?[["지출","지출"],["수입","수입"]]:null;const input=addField(key,label,type,opts);if(section==="members"&&key==="role")input.value="일반회원";if(section==="members"&&key==="category")input.value="정회원";if(section==="members"&&key==="payment_plan")input.value="연납";});}
   let receiptInput=null;
   if(section==="finance"){
@@ -156,7 +170,7 @@ async function menu(name){
   const count=document.createElement("p");count.style.color="#e0bd62";form.append(count);
   const roster=document.createElement("div");roster.style.display="grid";roster.style.gridTemplateColumns="repeat(auto-fit,minmax(250px,1fr))";roster.style.gap="8px";form.append(roster);
   let members=[],existing=[];
-  try{const [mr,ar]=await Promise.all([clubRequest("list","members"),clubRequest("list","attendance")]);members=mr.rows.filter(x=>x.status==="활동").sort((a,b)=>Number(a.member_no)-Number(b.member_no));existing=ar.rows;}
+  try{const [mr,ar]=await Promise.all([clubRequest("list","members"),clubRequest("list","attendance")]);members=sortByGraduation(mr.rows.filter(x=>x.status==="활동"));existing=ar.rows;}
   catch(err){status.textContent="회원 명단을 불러오지 못했습니다: "+err.message;}
   const drafts=new Map();
   function existingFor(m){return existing.find(x=>x.event_date===date.value&&x.event_title===event.value.trim()&&String(x.member_no)===String(m.member_no));}
@@ -212,7 +226,7 @@ async function menu(name){
   exportBar.append(excel,png);form.append(exportBar);area.append(form);
  }
  const list=document.createElement("div");area.append(list);
- async function loadRows(){try{const result=await clubRequest("list",section);status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
+ async function loadRows(){try{const result=await clubRequest("list",section);if(["members","dues","attendance"].includes(section)){let roster=section==="members"?result.rows:(await clubRequest("list","members")).rows;result.rows=sortByGraduation(result.rows,roster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
  if(section==="finance"){
   const d=document.createElement("div");d.className="card";
   const t=document.createElement("h3");t.textContent="재정 현황 대시보드";d.append(t);
