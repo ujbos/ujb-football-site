@@ -213,6 +213,21 @@ async function menu(name){
  }
  const list=document.createElement("div");area.append(list);
  async function loadRows(){try{const result=await clubRequest("list",section);status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
+ if(section==="finance"){
+  const d=document.createElement("div");d.className="card";
+  const t=document.createElement("h3");t.textContent="재정 현황 대시보드";d.append(t);
+  const w=n=>new Intl.NumberFormat("ko-KR").format(Number(n)||0)+"원";
+  const s=(result.snapshots||[])[0];
+  if(s){
+   const g=document.createElement("div");g.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px";
+   [["이월액",s.carry_forward],["총수입",s.income_total],["총지출",s.expense_total],["결산 잔액",s.closing_balance]].forEach((x,i)=>{const b=document.createElement("div");b.style.cssText="background:#17181c;border:1px solid #806b35;border-radius:10px;padding:13px";const a=document.createElement("small");a.textContent=x[0];const v=document.createElement("h3");v.textContent=w(x[1]);v.style.color=i===3?"#f0cf68":"white";b.append(a,v);g.append(b);});d.append(g);
+   const p=document.createElement("p");p.textContent=s.period_label+" · 기준일 "+s.period_end;p.style.color="#d4c18a";d.append(p);
+  }else{const p=document.createElement("p");p.textContent="결산 요약 자료가 없습니다.";d.append(p);}
+  const rows=result.rows||[],n=rows.filter(x=>x.receipt_file_id).length;
+  const e=document.createElement("p");e.textContent="개별 거래 "+rows.length+"건 · 증빙 첨부 "+n+"건 · 미첨부 "+(rows.length-n)+"건";e.style.color="#e0bd62";d.append(e);
+  if(!rows.length){const note=document.createElement("small");note.textContent="현재 개별 거래 내역이 없어 월별 추이는 표시하지 않습니다. 결산 요약과 실제 거래 내역은 구분하여 표시합니다.";note.style.color="#aaa";d.append(note);}
+  list.append(d);
+ }
  if(section==="finance"&&(result.snapshots||[]).length){
   const snap=result.snapshots[0],summary=document.createElement("div");summary.className="card";
   const title=document.createElement("h3");title.textContent=snap.period_label+" · 재정 결산";summary.append(title);
