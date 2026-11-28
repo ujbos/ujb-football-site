@@ -303,17 +303,20 @@ async function menu(name){
    const ratio=total?Math.round(attended/total*100):0;
    const rate=document.createElement("p");rate.textContent="최근 출석 집계: 기록 "+total+"명 · 참석 "+latestRows.filter(x=>x.att_status==="참석").length+"명 · 지각 "+latestRows.filter(x=>x.att_status==="지각").length+"명 · 불참 "+latestRows.filter(x=>x.att_status==="불참").length+"명 · 공결 "+latestRows.filter(x=>x.att_status==="공결").length+"명 · 참석률 "+ratio+"%";summary.append(rate);
    const personal=document.createElement("div");personal.style.cssText="margin-top:14px;border-top:1px solid #806b35;padding-top:10px";
-   const ph=document.createElement("h4");ph.textContent="회원별 누적 참석 횟수 · 2026년 출석 엑셀 기준";ph.style.color="#e0bd62";personal.append(ph);
-   const imported=memberRoster.filter(m=>Number.isInteger(Number(m.annual_attendance_count))&&m.annual_attendance_year===2026).length;
-   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="원본 출석부 합계 기준 · 회원명 일치 "+imported+"명 · 원본에 없는 회원은 별도 표시";personal.append(note);
-   const table=document.createElement("table");table.style.cssText="width:100%;border-collapse:collapse;font-size:14px";
-   const header=document.createElement("tr");["졸업기수 · 회원명","2026 누적 참석"].forEach(t=>{const th=document.createElement("th");th.textContent=t;th.style.cssText="padding:8px;text-align:left;color:#e0bd62;border-bottom:1px solid #806b35";header.append(th);});table.append(header);
-   sortByGraduation(memberRoster).forEach(m=>{const tr=document.createElement("tr"),name=document.createElement("td"),countCell=document.createElement("td");name.textContent=graduationLabel(m)+" · "+m.name;countCell.textContent=m.annual_attendance_year===2026&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined?Number(m.annual_attendance_count)+"회":"원본 자료 없음";countCell.style.cssText="padding:8px;text-align:right;border-bottom:1px solid #333;color:"+(countCell.textContent==="원본 자료 없음"?"#999":"#fff");name.style.cssText="padding:8px;border-bottom:1px solid #333";tr.append(name,countCell);table.append(tr);});
-   personal.append(table);summary.append(personal);
+   personal.dataset.attendanceDashboard="true";
+   const ph=document.createElement("h4");ph.textContent="출석횟수(2026년)";ph.style.color="#e0bd62";personal.append(ph);
+   const counted=memberRoster.filter(m=>m.status==="활동"&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined&&Number.isFinite(Number(m.annual_attendance_count)));
+   const byCount=[...counted].sort((a,b)=>Number(b.annual_attendance_count)-Number(a.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
+   const byLeast=[...counted].sort((a,b)=>Number(a.annual_attendance_count)-Number(b.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
+   const makeRank=(title,rows)=>{const h=document.createElement("h4");h.textContent=title;h.style.cssText="color:#e0bd62;margin:14px 0 6px";personal.append(h);const t=document.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;font-size:14px";const hr=document.createElement("tr");["순위","졸업기수 · 회원명","출석횟수"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;text-align:left;border-bottom:1px solid #806b35";hr.append(th);});t.append(hr);rows.forEach((m,i)=>{const tr=document.createElement("tr");[String(i+1)+"위",graduationLabel(m)+" · "+m.name,Number(m.annual_attendance_count)+"회"].forEach((value,j)=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border-bottom:1px solid #333;text-align:"+(j===2?"right":"left");tr.append(td);});t.append(tr);});personal.append(t);};
+   makeRank("출석 많이 한 회원 1~10위",byCount.slice(0,10));
+   makeRank("출석 적게 한 회원 1~5위",byLeast.slice(0,5));
+   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="2026년 출석 엑셀 기준 · 원본에 없던 4명은 전달받은 출석횟수로 반영했습니다.";personal.append(note);
+   summary.append(personal);
   }
   list.append(summary);
  }
- if(!result.rows.length){const p=document.createElement("p");p.textContent="등록된 자료가 없습니다.";list.append(p);return;}
+ if(!result.rows.length){const p=document.createElement("p");p.textContent="등록된 자료가 없습니다.";list.append(p);if(section==="attendance"&&admin){const dash=list.querySelector("[data-attendance-dashboard]");if(dash)list.append(dash);}return;}
  result.rows.forEach(row=>{const card=document.createElement("div");card.className="card";const head=document.createElement("h3");head.textContent=row.name||row.title||row.description||row.event_title||"기록";card.append(head);Object.entries(row).forEach(([k,v])=>{if(v==null||v===""||(section==="attendance"&&k==="category")||["name","title","description","event_title","member_no","tx_id","dues_id","post_id","schedule_id","att_id","receipt_file_id","receipt_url"].includes(k))return;const p=document.createElement("p");p.textContent=k+": "+String(v);card.append(p);});if(row.member_no){const p=document.createElement("p");const linkedMember=memberRoster.find(m=>String(m.member_no)===String(row.member_no));p.textContent=(section==="attendance"||section==="dues")?"졸업기수: "+(linkedMember?graduationLabel(linkedMember):"기수 미기재")+(section==="attendance"?" · "+(linkedMember?(linkedMember.position||linkedMember.category||""):(row.category||"")):""):"회원번호: "+row.member_no;card.append(p);}if(row.description||row.content){const p=document.createElement("p");p.textContent=row.description||row.content;card.append(p);}
  if(section==="finance"&&row.receipt_file_id){
   const receipt=document.createElement("button");receipt.textContent="증빙서류 열기";receipt.style.marginTop="8px";receipt.onclick=async()=>{const tab=window.open("about:blank","_blank");try{const result=await clubRequest("get_receipt","finance",{tx_id:row.tx_id});if(tab)tab.location.href=result.url;else status.textContent="팝업을 허용한 뒤 다시 시도해 주세요.";}catch(e){if(tab)tab.close();status.textContent=e.message;}};card.append(receipt);
@@ -331,7 +334,7 @@ async function menu(name){
   const paid=document.createElement("button");paid.textContent=row.pay_status==="완납"?"미납으로 변경":"완납 처리";paid.onclick=async()=>{const next=row.pay_status==="완납"?"미납":"완납";try{await clubRequest("update","dues",{dues_id:row.dues_id,pay_status:next,paid_date:new Date().toISOString().slice(0,10)});status.textContent="납부 상태를 변경했습니다.";await loadRows();}catch(e){status.textContent=e.message;}};
   card.append(paid);
  }
- list.append(card);});}catch(e){status.textContent=e.message;}}
+ list.append(card);});if(section==="attendance"&&admin){const dash=list.querySelector("[data-attendance-dashboard]");if(dash)list.append(dash);}}catch(e){status.textContent=e.message;}}
  await loadRows();
 }
 async function restoreSession(){
