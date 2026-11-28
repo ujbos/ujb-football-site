@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+<title id="title">의정부고 축구동우회</title><desc id="desc">금색과 은색의 의정부고 축구동우회 엠블럼</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.15" y2="1"><stop stop-color="#fff4a8"/><stop offset=".22" stop-color="#ffd84e"/><stop offset=".52" stop-color="#b97808"/><stop offset=".78" stop-color="#ffe879"/><stop offset="1" stop-color="#9b5b00"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#d7dce4"/><stop offset=".72" stop-color="#7f8792"/><stop offset="1" stop-color="#f5f7fa"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/><feOffset dy="7" result="o"/><feComponentTransfer><feFuncA type="linear" slope=".8"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="600" fill="#050505"/>
+<path d="M65 168 Q600 -35 1135 168" fill="none" stroke="#6b4300" stroke-width="13"/>
+<path d="M65 157 Q600 -42 1135 157" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<path d="M115 190 Q600 28 1085 190" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".85"/>
+<text x="600" y="286" text-anchor="middle" font-family="'Noto Sans KR','Malgun Gothic',sans-serif" font-size="132" font-weight="900" letter-spacing="-7" fill="url(#silver)" stroke="#211b10" stroke-width="8" paint-order="stroke" filter="url(#shadow)">의정부고</text>
+<text x="600" y="440" text-anchor="middle" font-family="'Noto Sans KR','Malgun Gothic',sans-serif" font-size="142" font-weight="900" letter-spacing="-8" fill="url(#gold)" stroke="#392400" stroke-width="9" paint-order="stroke" filter="url(#shadow)">축구동우회</text>
+<path d="M75 470 Q600 505 1125 470 L1090 550 Q600 574 110 550 Z" fill="url(#gold)" stroke="#6c4300" stroke-width="5"/>
+<path d="M110 490 Q600 518 1090 490" fill="none" stroke="#fff0a0" stroke-width="3" opacity=".9"/>
+<text x="600" y="533" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="800" letter-spacing="5" fill="#211600">UIJEONGBU HIGH SCHOOL</text>
+<path d="M165 575 H440 M760 575 H1035" stroke="url(#gold)" stroke-width="5"/>
+<text x="600" y="589" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="8" fill="url(#silver)">SINCE 1993</text>
+</svg>
