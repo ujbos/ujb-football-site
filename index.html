@@ -184,7 +184,6 @@ async function menu(name){
    roster.replaceChildren();let visible=0;
    members.filter(m=>(m.name+" "+m.member_no+" "+graduationLabel(m)+" "+(m.position||"")).toLowerCase().includes(search.value.trim().toLowerCase())).forEach(m=>{
     visible++;const draft=currentFor(m);const card=document.createElement("div");card.style.cssText="background:#17181c;border:1px solid #555;border-radius:9px;padding:10px;display:flex;align-items:center;gap:9px";
-    const tick=document.createElement("input");tick.type="checkbox";tick.checked=draft.checked;tick.style.cssText="width:22px;height:22px;flex-shrink:0";tick.setAttribute("aria-label",m.name+" 출석 체크");
     const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");name.textContent=graduationLabel(m)+" · "+m.name;info.append(name);
     const category=document.createElement("small");category.textContent=" · "+(m.position||m.category||"");category.style.color="#aaa";info.append(category);
     const statusChoices=document.createElement("div");statusChoices.style.cssText="display:flex;gap:8px;flex-shrink:0";
@@ -194,11 +193,10 @@ async function menu(name){
     attend.type="checkbox";absent.type="checkbox";attend.style.cssText="width:18px;height:18px;margin:0";absent.style.cssText="width:18px;height:18px;margin:0";
     attend.checked=draft.checked&&["참석","지각"].includes(draft.status);absent.checked=draft.checked&&draft.status==="불참";
     attendLabel.append(attend,document.createTextNode("참석"));absentLabel.append(absent,document.createTextNode("불참"));statusChoices.append(attendLabel,absentLabel);
-    const store=(status)=>{drafts.set(String(m.member_no),{checked:!!status,status:status||"참석",note:draft.note||""});tick.checked=!!status;updateCount();};
+    const store=(status)=>{drafts.set(String(m.member_no),{checked:!!status,status:status||"참석",note:draft.note||""});updateCount();};
     attend.onchange=()=>{if(attend.checked)absent.checked=false;store(attend.checked?"참석":(absent.checked?"불참":null));};
     absent.onchange=()=>{if(absent.checked)attend.checked=false;store(absent.checked?"불참":(attend.checked?"참석":null));};
-    tick.onchange=()=>{if(!tick.checked){attend.checked=false;absent.checked=false;store(null);}else{attend.checked=true;absent.checked=false;store("참석");}};
-    card.append(tick,info,statusChoices);roster.append(card);card.dataset.memberNo=m.member_no;card.dataset.name=m.name;card._tick=tick;card._attend=attend;card._absent=absent;card._note=draft.note||"";
+    card.append(info,statusChoices);roster.append(card);card.dataset.memberNo=m.member_no;card.dataset.name=m.name;card._attend=attend;card._absent=absent;card._note=draft.note||"";
    });
    updateCount();
   }
