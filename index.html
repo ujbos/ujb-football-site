@@ -227,7 +227,7 @@ async function menu(name){
   exportBar.append(excel,png);form.append(exportBar);area.append(form);
  }
  const list=document.createElement("div");area.append(list);
- async function loadRows(){try{const result=await clubRequest("list",section);if(["members","dues","attendance"].includes(section)){let roster=section==="members"?result.rows:(await clubRequest("list","members")).rows;result.rows=sortByGraduation(result.rows,roster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
+ async function loadRows(){try{const result=await clubRequest("list",section);let memberRoster=[];if(["members","dues","attendance"].includes(section)){memberRoster=section==="members"?result.rows:(await clubRequest("list","members")).rows;result.rows=sortByGraduation(result.rows,memberRoster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
  if(section==="finance"){
   const d=document.createElement("div");d.className="card";
   const t=document.createElement("h3");t.textContent="재정 현황 대시보드";d.append(t);
@@ -289,7 +289,7 @@ async function menu(name){
   list.append(summary);
  }
  if(!result.rows.length){const p=document.createElement("p");p.textContent="등록된 자료가 없습니다.";list.append(p);return;}
- result.rows.forEach(row=>{const card=document.createElement("div");card.className="card";const head=document.createElement("h3");head.textContent=row.name||row.title||row.description||row.event_title||"기록";card.append(head);Object.entries(row).forEach(([k,v])=>{if(v==null||v===""||["name","title","description","event_title","member_no","tx_id","dues_id","post_id","schedule_id","att_id","receipt_file_id","receipt_url"].includes(k))return;const p=document.createElement("p");p.textContent=k+": "+String(v);card.append(p);});if(row.member_no){const p=document.createElement("p");p.textContent="회원번호: "+row.member_no;card.append(p);}if(row.description||row.content){const p=document.createElement("p");p.textContent=row.description||row.content;card.append(p);}
+ result.rows.forEach(row=>{const card=document.createElement("div");card.className="card";const head=document.createElement("h3");head.textContent=row.name||row.title||row.description||row.event_title||"기록";card.append(head);Object.entries(row).forEach(([k,v])=>{if(v==null||v===""||["name","title","description","event_title","member_no","tx_id","dues_id","post_id","schedule_id","att_id","receipt_file_id","receipt_url"].includes(k))return;const p=document.createElement("p");p.textContent=k+": "+String(v);card.append(p);});if(row.member_no){const p=document.createElement("p");const linkedMember=memberRoster.find(m=>String(m.member_no)===String(row.member_no));p.textContent=(section==="attendance"||section==="dues")?"졸업기수: "+(linkedMember?graduationLabel(linkedMember):"기수 미기재"):"회원번호: "+row.member_no;card.append(p);}if(row.description||row.content){const p=document.createElement("p");p.textContent=row.description||row.content;card.append(p);}
  if(section==="finance"&&row.receipt_file_id){
   const receipt=document.createElement("button");receipt.textContent="증빙서류 열기";receipt.style.marginTop="8px";receipt.onclick=async()=>{const tab=window.open("about:blank","_blank");try{const result=await clubRequest("get_receipt","finance",{tx_id:row.tx_id});if(tab)tab.location.href=result.url;else status.textContent="팝업을 허용한 뒤 다시 시도해 주세요.";}catch(e){if(tab)tab.close();status.textContent=e.message;}};card.append(receipt);
  }
