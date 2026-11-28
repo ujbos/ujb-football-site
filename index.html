@@ -230,7 +230,7 @@ async function menu(name){
   const monthly=document.createElement("div");monthly.className="card";
   const mh=document.createElement("h3");mh.textContent="월별 수입·지출 및 결산서";monthly.append(mh);
   const transactions=result.rows||[];
-  const monthKeys=[...new Set([new Date().toISOString().slice(0,7),...transactions.map(x=>String(x.tx_date||"").slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x))])].sort().reverse();
+  const monthKeys=[...new Set([new Date().toISOString().slice(0,7),...transactions.map(x=>String(x.tx_date||"").slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x))])].sort().reverse();
   const monthLabel=document.createElement("label");monthLabel.textContent="조회할 월";monthLabel.style.cssText="display:block;color:#e0bd62;margin:8px 0";
   const monthSelect=document.createElement("select");monthSelect.style.cssText="width:100%;padding:12px;background:#111;color:#fff;border:1px solid #806b35;border-radius:7px";
   monthKeys.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;monthSelect.append(o);});monthLabel.append(monthSelect);monthly.append(monthLabel);
