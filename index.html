@@ -230,9 +230,8 @@ async function menu(name){
  }
  if(section==="finance"&&(result.snapshots||[]).length){
   const snap=result.snapshots[0],summary=document.createElement("div");summary.className="card";
-  const title=document.createElement("h3");title.textContent=snap.period_label+" · 재정 결산";summary.append(title);
+  const title=document.createElement("h3");title.textContent="세부 항목별 결산 내역";summary.append(title);
   const won=n=>new Intl.NumberFormat("ko-KR").format(Number(n)||0)+"원";
-  [["이월액",snap.carry_forward],["수입 합계",snap.income_total],["지출 합계",snap.expense_total],["결산 잔액",snap.closing_balance]].forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);if(k==="결산 잔액")p.style.color="#e0bd62";summary.append(p);});
   const inc=document.createElement("h4");inc.textContent="수입 내역";summary.append(inc);Object.entries(snap.income_breakdown||{}).forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);summary.append(p);});
   const exp=document.createElement("h4");exp.textContent="지출 내역";summary.append(exp);Object.entries(snap.expense_breakdown||{}).forEach(([k,v])=>{const p=document.createElement("p");p.textContent=k+": "+won(v);summary.append(p);});
   const plans=document.createElement("p");plans.textContent="활동 회원 회비 방식: "+Object.entries(result.memberPlanCounts||{}).map(([k,v])=>k+" "+v+"명").join(" · ");summary.append(plans);
