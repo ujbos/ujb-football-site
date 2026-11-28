@@ -53,6 +53,14 @@ footer{text-align:center;color:#777;padding:25px}
 <button onclick="menu('자료실')">자료실</button>
 </nav>
 <div id="menuArea"></div>
+<div class="card" style="margin-top:18px">
+<h2>PIN 번호 변경</h2>
+<input id="oldPin" type="password" inputmode="numeric" maxlength="4" placeholder="현재 PIN 4자리">
+<input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="새 PIN 4자리">
+<input id="confirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="새 PIN 다시 입력">
+<button onclick="changePin()" style="width:100%">PIN 변경</button>
+<div id="pinMessage"></div>
+</div>
 <button onclick="logout()" style="margin-top:20px;width:100%">로그아웃</button>
 </div>
 </main>
@@ -119,6 +127,24 @@ function menu(name){
  area.append(title,info);
 }
 
+async function changePin(){
+ const oldPin=document.getElementById("oldPin").value.trim();
+ const newPin=document.getElementById("newPin").value.trim();
+ const confirmPin=document.getElementById("confirmPin").value.trim();
+ const msg=document.getElementById("pinMessage");
+ if(!/^[0-9]{4}$/.test(oldPin)||!/^[0-9]{4}$/.test(newPin)){msg.textContent="현재 PIN과 새 PIN을 모두 4자리로 입력해 주세요.";return;}
+ if(newPin!==confirmPin){msg.textContent="새 PIN이 서로 일치하지 않습니다.";return;}
+ if(oldPin===newPin){msg.textContent="현재 PIN과 다른 번호를 선택해 주세요.";return;}
+ try{
+  const response=await fetch(PROJECT_URL+"/functions/v1/member-pin-change",{
+   method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},
+   body:JSON.stringify({token:sessionStorage.getItem("ujb_token"),old_pin:oldPin,new_pin:newPin})
+  });
+  const result=await response.json();
+  msg.textContent=result.message||"처리 결과를 확인해 주세요.";
+  if(response.ok&&result.success){document.getElementById("oldPin").value="";document.getElementById("newPin").value="";document.getElementById("confirmPin").value="";}
+ }catch(e){msg.textContent="서버 연결에 실패했습니다. 다시 시도해 주세요.";}
+}
 function logout(){
  sessionStorage.clear();
  location.reload();
