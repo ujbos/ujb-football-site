@@ -302,6 +302,17 @@ async function menu(name){
    const total=latestRows.length,attended=latestRows.filter(x=>["참석","지각"].includes(x.att_status)).length;
    const ratio=total?Math.round(attended/total*100):0;
    const rate=document.createElement("p");rate.textContent="최근 출석 집계: 기록 "+total+"명 · 참석 "+latestRows.filter(x=>x.att_status==="참석").length+"명 · 지각 "+latestRows.filter(x=>x.att_status==="지각").length+"명 · 불참 "+latestRows.filter(x=>x.att_status==="불참").length+"명 · 공결 "+latestRows.filter(x=>x.att_status==="공결").length+"명 · 참석률 "+ratio+"%";summary.append(rate);
+   const personal=document.createElement("div");personal.style.cssText="margin-top:14px;border-top:1px solid #806b35;padding-top:10px";
+   personal.dataset.attendanceDashboard="true";
+   const ph=document.createElement("h4");ph.textContent="2026년 출석횟수 순위";ph.style.color="#e0bd62";personal.append(ph);
+   const counted=memberRoster.filter(m=>m.status==="활동"&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined&&Number.isFinite(Number(m.annual_attendance_count)));
+   const byCount=[...counted].sort((a,b)=>Number(b.annual_attendance_count)-Number(a.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
+   const byLeast=[...counted].sort((a,b)=>Number(a.annual_attendance_count)-Number(b.annual_attendance_count)||graduationNumber(a)-graduationNumber(b)||String(a.name).localeCompare(String(b.name),"ko"));
+   const makeRank=(title,rows)=>{const h=document.createElement("h4");h.textContent=title;h.style.cssText="color:#e0bd62;margin:14px 0 6px";personal.append(h);const t=document.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;font-size:14px";const hr=document.createElement("tr");["순위","졸업기수 · 회원명","출석횟수"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;text-align:left;border-bottom:1px solid #806b35";hr.append(th);});t.append(hr);rows.forEach((m,i)=>{const tr=document.createElement("tr");[String(i+1)+"위",graduationLabel(m)+" · "+m.name,Number(m.annual_attendance_count)+"회"].forEach((value,j)=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border-bottom:1px solid #333;text-align:"+(j===2?"right":"left");tr.append(td);});t.append(tr);});personal.append(t);};
+   makeRank("출석 많이 한 회원 1~10위",byCount.slice(0,10));
+   makeRank("출석 적게 한 회원 1~5위",byLeast.slice(0,5));
+   const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="2026년 출석 엑셀 기준 · 원본에 없던 4명은 전달받은 출석횟수로 반영했습니다.";personal.append(note);
+   summary.append(personal);
   }
   list.append(summary);
  }
