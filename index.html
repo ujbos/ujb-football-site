@@ -21,7 +21,9 @@ button{background:#c6a34a;color:#111;border:0;border-radius:8px;padding:15px;fon
 nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 nav button{background:#292a2f;color:#f3d77f;border:1px solid #806b35}
 .hidden{display:none}
+#pinModal:not(.hidden){display:flex!important}
 #message{color:#ffcc75;margin-top:12px}
+#pinMessage{color:#ffcc75;margin-top:12px;min-height:22px}
 footer{text-align:center;color:#777;padding:25px}
 </style>
 </head>
@@ -53,16 +55,21 @@ footer{text-align:center;color:#777;padding:25px}
 <button onclick="menu('사진첩')">사진첩</button>
 <button onclick="menu('자료실')">자료실</button>
 </nav>
+<button onclick="openPinModal()" style="width:100%;margin-top:14px">내 정보 및 PIN 변경</button>
 <div id="menuArea"></div>
-<div class="card" style="margin-top:18px">
-<h2>PIN 번호 변경</h2>
-<input id="oldPin" type="password" inputmode="numeric" maxlength="4" placeholder="현재 PIN 4자리">
-<input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="새 PIN 4자리">
-<input id="confirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="새 PIN 다시 입력">
-<button onclick="changePin()" style="width:100%">PIN 변경</button>
-<div id="pinMessage"></div>
-</div>
 <button onclick="logout()" style="margin-top:20px;width:100%">로그아웃</button>
+</div>
+<div id="pinModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle" style="position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px">
+<div class="card" style="width:100%;max-width:430px;margin:0;position:relative">
+<h2 id="pinModalTitle">내 정보 및 PIN 변경</h2>
+<p style="color:#bbb">현재 PIN을 확인한 후 새 PIN 4자리를 설정해 주세요.</p>
+<input id="oldPin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="현재 PIN 4자리">
+<input id="newPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="새 PIN 4자리">
+<input id="confirmPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="새 PIN 다시 입력">
+<button onclick="changePin()" style="width:100%;margin-top:8px">PIN 변경</button>
+<div id="pinMessage" role="status" aria-live="polite"></div>
+<button onclick="closePinModal()" style="width:100%;margin-top:12px;background:#444;color:#fff">닫기</button>
+</div>
 </div>
 </main>
 <footer>의정부고등학교 축구동우회 © 2026</footer>
@@ -380,6 +387,14 @@ async function restoreSession(){
   localStorage.removeItem("ujb_token");localStorage.removeItem("ujb_member");
   document.getElementById("message").textContent="로그인 정보가 만료되었습니다. 다시 로그인해 주세요.";
  }
+}
+function openPinModal(){
+ const modal=document.getElementById("pinModal");
+ modal.classList.remove("hidden");
+ document.getElementById("pinMessage").textContent="";
+}
+function closePinModal(){
+ document.getElementById("pinModal").classList.add("hidden");
 }
 async function changePin(){
  const oldPin=document.getElementById("oldPin").value.trim();
