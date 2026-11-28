@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>의정부고 축구동우회</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#f5f5f5;font-family:Arial,sans-serif}
+header{background:#171717;border-bottom:2px solid #c6a34a;padding:24px;text-align:center}
+h1{color:#d8b65b;margin:0;font-size:25px}
+header p{color:#aaa;margin:9px 0 0}
+main{max-width:950px;margin:25px auto;padding:15px}
+.welcome{background:#202126;border:1px solid #806b35;border-radius:12px;padding:25px;text-align:center}
+h2{color:#e0bd62}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+nav button{background:#22242a;border:1px solid #806b35;color:#f5d77e;border-radius:10px;padding:20px;font-size:17px}
+nav button:active{background:#49402b}
+section{margin-top:20px;background:#202126;padding:20px;border-radius:12px}
+footer{text-align:center;color:#777;padding:30px;font-size:13px}
+@media(min-width:650px){nav{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>의정부고등학교 축구동우회</h1>
+<p>1993 · UJB FOOTBALL CLUB</p>
+</header>
+<main>
+<div class="welcome">
+<h2>함께 뛰고, 함께하는 우리</h2>
+<p>의정부고 축구동우회 통합관리 홈페이지</p>
+</div>
+<nav>
+<button onclick="show('회원 관리')">회원 관리</button>
+<button onclick="show('회비 관리')">회비 관리</button>
+<button onclick="show('재정 관리')">재정 관리</button>
+<button onclick="show('출석 관리')">출석 관리</button>
+<button onclick="show('일정 및 경기')">일정 및 경기</button>
+<button onclick="show('공지사항')">공지사항</button>
+<button onclick="show('사진첩')">사진첩</button>
+<button onclick="show('자료실')">자료실</button>
+<button onclick="show('관리자 메뉴')">관리자 메뉴</button>
+</nav>
+<section id="content">
+<h2>환영합니다!</h2>
+<p>동우회 홈페이지가 준비 중입니다.</p>
+</section>
+</main>
+<footer>의정부고등학교 축구동우회 © 2026</footer>
+<script>
+function show(name){
+document.getElementById('content').innerHTML=
+'<h2>'+name+'</h2><p>이 메뉴는 서버 연결 후 기능을 활성화합니다.</p>';
+}
+</script>
+</body>
+</html>
