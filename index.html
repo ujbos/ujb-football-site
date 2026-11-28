@@ -174,6 +174,7 @@ async function menu(name){
   try{const [mr,ar]=await Promise.all([clubRequest("list","members"),clubRequest("list","attendance")]);members=sortByGraduation(mr.rows.filter(x=>x.status==="활동"));existing=ar.rows;}
   catch(err){status.textContent="회원 명단을 불러오지 못했습니다: "+err.message;}
   const drafts=new Map();
+  const save=document.createElement("button");save.textContent="선택한 회원 출석 저장";save.style.width="100%";save.style.marginTop="14px";
   function existingFor(m){return existing.find(x=>x.event_date===date.value&&x.event_title===event.value.trim()&&String(x.member_no)===String(m.member_no));}
   function currentFor(m){
    if(drafts.has(String(m.member_no)))return drafts.get(String(m.member_no));
@@ -208,7 +209,6 @@ async function menu(name){
   search.oninput=renderRoster;
   [date,event].forEach(el=>el.addEventListener("change",()=>{drafts.clear();renderRoster();}));
   renderRoster();
-  const save=document.createElement("button");save.textContent="선택한 회원 출석 저장";save.style.width="100%";save.style.marginTop="14px";
   save.onclick=async()=>{
    if(!date.value||!event.value.trim()){status.textContent="출석 날짜와 행사명을 입력해 주세요.";return;}
    const selected=members.filter(m=>currentFor(m).checked);
