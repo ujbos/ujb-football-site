@@ -157,32 +157,55 @@ async function menu(name){
   let members=[],existing=[];
   try{const [mr,ar]=await Promise.all([clubRequest("list","members"),clubRequest("list","attendance")]);members=mr.rows.filter(x=>x.status==="활동").sort((a,b)=>Number(a.member_no)-Number(b.member_no));existing=ar.rows;}
   catch(err){status.textContent="회원 명단을 불러오지 못했습니다: "+err.message;}
+  const drafts=new Map();
   function existingFor(m){return existing.find(x=>x.event_date===date.value&&x.event_title===event.value.trim()&&String(x.member_no)===String(m.member_no));}
+  function currentFor(m){
+   if(drafts.has(String(m.member_no)))return drafts.get(String(m.member_no));
+   const old=existingFor(m);
+   return {checked:!!old,status:old?.att_status||"참석",note:old?.note||""};
+  }
   function renderRoster(){
-   roster.replaceChildren();let visible=0,checked=0;
+   roster.replaceChildren();let visible=0;
    members.filter(m=>(m.name+" "+m.member_no).toLowerCase().includes(search.value.trim().toLowerCase())).forEach(m=>{
-    visible++;const old=existingFor(m);const card=document.createElement("div");card.style.cssText="background:#17181c;border:1px solid #555;border-radius:9px;padding:10px;display:flex;align-items:center;gap:9px";
-    const tick=document.createElement("input");tick.type="checkbox";tick.checked=!!old;tick.style.cssText="width:22px;height:22px;flex-shrink:0";tick.setAttribute("aria-label",m.name+" 출석 체크");
+    visible++;const draft=currentFor(m);const card=document.createElement("div");card.style.cssText="background:#17181c;border:1px solid #555;border-radius:9px;padding:10px;display:flex;align-items:center;gap:9px";
+    const tick=document.createElement("input");tick.type="checkbox";tick.checked=draft.checked;tick.style.cssText="width:22px;height:22px;flex-shrink:0";tick.setAttribute("aria-label",m.name+" 출석 체크");
     const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");name.textContent=m.member_no+"번 · "+m.name;info.append(name);
     const category=document.createElement("small");category.textContent=" · "+(m.category||"");category.style.color="#aaa";info.append(category);
-    const state=document.createElement("select");["참석","지각","불참","공결"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;state.append(o);});state.value=old?.att_status||"참석";state.disabled=!tick.checked;state.style.cssText="max-width:82px;padding:7px;background:#222;color:white;border:1px solid #666;border-radius:6px";
-    tick.onchange=()=>{state.disabled=!tick.checked;updateCount();};
-    card.append(tick,info,state);roster.append(card);card.dataset.memberNo=m.member_no;card.dataset.name=m.name;card._tick=tick;card._state=state;card._note=old?.note||"";
-    if(tick.checked)checked++;
+    const state=document.createElement("select");["참석","지각","불참","공결"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;state.append(o);});state.value=draft.status;state.disabled=!tick.checked;state.style.cssText="max-width:82px;padding:7px;background:#222;color:white;border:1px solid #666;border-radius:6px";
+    const store=()=>drafts.set(String(m.member_no),{checked:tick.checked,status:state.value,note:draft.note||""});
+    tick.onchange=()=>{state.disabled=!tick.checked;store();updateCount();};
+    state.onchange=store;
+    card.append(tick,info,state);roster.append(card);card.dataset.memberNo=m.member_no;card.dataset.name=m.name;card._tick=tick;card._state=state;card._note=draft.note||"";
    });
-   count.textContent="전체 "+members.length+"명 · 화면 "+visible+"명 · 선택 "+checked+"명";
-   all.checked=visible>0&&roster.querySelectorAll("input[type=checkbox]:checked").length===visible;
+   updateCount();
   }
-  function updateCount(){const n=[...roster.children].filter(c=>c._tick.checked).length;count.textContent="전체 "+members.length+"명 · 현재 표시 "+roster.children.length+"명 · 선택 "+n+"명;";all.checked=roster.children.length>0&&n===roster.children.length;}
-  all.onchange=()=>{[...roster.children].forEach(c=>{c._tick.checked=all.checked;c._state.disabled=!all.checked;});updateCount();};
+  function updateCount(){
+   const selected=members.filter(m=>currentFor(m).checked).length;
+   count.textContent="전체 "+members.length+"명 · 현재 표시 "+roster.children.length+"명 · 선택 "+selected+"명";
+   const visible=[...roster.children];
+   all.checked=visible.length>0&&visible.every(c=>c._tick.checked);
+   all.indeterminate=visible.some(c=>c._tick.checked)&&!all.checked;
+   allLabel.lastChild.textContent="현재 검색 결과 전체 선택";
+  }
+  all.onchange=()=>{[...roster.children].forEach(c=>{c._tick.checked=all.checked;c._state.disabled=!all.checked;drafts.set(String(c.dataset.memberNo),{checked:all.checked,status:c._state.value,note:c._note||""});});updateCount();};
   search.oninput=renderRoster;
-  [date,event].forEach(el=>el.addEventListener("change",renderRoster));
+  [date,event].forEach(el=>el.addEventListener("change",()=>{drafts.clear();renderRoster();}));
   renderRoster();
   const save=document.createElement("button");save.textContent="선택한 회원 출석 저장";save.style.width="100%";save.style.marginTop="14px";
-  save.onclick=async()=>{if(!date.value||!event.value.trim()){status.textContent="출석 날짜와 행사명을 입력해 주세요.";return;}const selected=[...roster.children].filter(c=>c._tick.checked);if(!selected.length){status.textContent="출석 체크한 회원이 없습니다.";return;}const records=selected.map(c=>({member_no:c.dataset.memberNo,att_status:c._state.value,note:c._note||""}));try{const result=await clubRequest("bulk_save","attendance",{event_date:date.value,event_title:event.value.trim(),records});status.textContent=result.message+" (신규 "+result.inserted+"명 · 수정 "+result.updated+"명)";existing=existing.filter(x=>!(x.event_date===date.value&&x.event_title===event.value.trim()));const saved=await clubRequest("list","attendance");existing=saved.rows;renderRoster();await loadRows();}catch(e){status.textContent=e.message;}};
+  save.onclick=async()=>{
+   if(!date.value||!event.value.trim()){status.textContent="출석 날짜와 행사명을 입력해 주세요.";return;}
+   const selected=members.filter(m=>currentFor(m).checked);
+   if(!selected.length){status.textContent="출석 체크한 회원이 없습니다.";return;}
+   const records=selected.map(m=>{const d=currentFor(m);return {member_no:m.member_no,att_status:d.status,note:d.note||""};});
+   try{
+    const result=await clubRequest("bulk_save","attendance",{event_date:date.value,event_title:event.value.trim(),records});
+    status.textContent=result.message+" (신규 "+result.inserted+"명 · 수정 "+result.updated+"명)";
+    const saved=await clubRequest("list","attendance");existing=saved.rows;drafts.clear();renderRoster();await loadRows();
+   }catch(e){status.textContent=e.message;}
+  };
   form.append(save);
   const exportBar=document.createElement("div");exportBar.style.display="flex";exportBar.style.flexWrap="wrap";exportBar.style.gap="8px";exportBar.style.marginTop="10px";
-  function exportRows(){return [...roster.children].map(c=>({no:c.dataset.memberNo,name:c.dataset.name,status:c._tick.checked?c._state.value:"미체크"}));}
+  function exportRows(){return members.map(m=>{const d=currentFor(m);return {no:m.member_no,name:m.name,status:d.checked?d.status:"미체크"};});}
   const excel=document.createElement("button");excel.textContent="엑셀 파일 다운로드";excel.onclick=()=>{if(!event.value.trim()){status.textContent="행사명을 먼저 입력해 주세요.";return;}const rows=exportRows();const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");const table="<table border='1'><tr><th colspan='4'>의정부고등학교 축구동우회 출석부</th></tr><tr><td>행사명</td><td>"+esc(event.value)+"</td><td>날짜</td><td>"+esc(date.value)+"</td></tr><tr><th>회원번호</th><th>회원명</th><th>출석 상태</th><th>비고</th></tr>"+rows.map(r=>"<tr><td>"+esc(r.no)+"</td><td>"+esc(r.name)+"</td><td>"+esc(r.status)+"</td><td></td></tr>").join("")+"</table>";const blob=new Blob(["\ufeff<html><head><meta charset='utf-8'></head><body>"+table+"</body></html>"],{type:"application/vnd.ms-excel;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="출석부_"+date.value+".xls";a.click();URL.revokeObjectURL(a.href);};
   const png=document.createElement("button");png.textContent="출석부 사진(PNG) 다운로드";png.onclick=()=>{if(!event.value.trim()){status.textContent="행사명을 먼저 입력해 주세요.";return;}const rows=exportRows(),width=1000,rowH=42,height=180+rows.length*rowH;const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");let body='<rect width="100%" height="100%" fill="#ffffff"/><text x="40" y="55" font-size="30" font-weight="bold" fill="#222">의정부고등학교 축구동우회 출석부</text><text x="40" y="95" font-size="21" fill="#333">행사: '+esc(event.value)+'　 날짜: '+esc(date.value)+'</text><text x="40" y="145" font-size="18" font-weight="bold" fill="#333">회원번호　　회원명　　　　　　　　　출석 상태</text>';rows.forEach((r,i)=>{const y=180+i*rowH;body+='<line x1="35" y1="'+(y-25)+'" x2="965" y2="'+(y-25)+'" stroke="#ddd"/><text x="45" y="'+y+'" font-size="19" fill="#222">'+esc(r.no)+'</text><text x="220" y="'+y+'" font-size="19" fill="#222">'+esc(r.name)+'</text><text x="700" y="'+y+'" font-size="19" fill="#222">'+esc(r.status)+'</text>';});const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+body+'</svg>';const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;canvas.getContext("2d").drawImage(img,0,0);canvas.toBlob(blob=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="출석부_"+date.value+".png";a.click();URL.revokeObjectURL(a.href);},"image/png");};img.onerror=()=>status.textContent="사진 파일을 만드는 중 오류가 발생했습니다.";img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);};
   exportBar.append(excel,png);form.append(exportBar);area.append(form);
