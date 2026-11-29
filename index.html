@@ -134,7 +134,10 @@ function graduationNumber(member){
  const match=note.match(/졸업기수\s*:\s*(\d+)\s*회/);
  return match?Number(match[1]):Number.MAX_SAFE_INTEGER;
 }
-function graduationLabel(member){const match=String(member?.note||"").match(/졸업기수\s*:\s*(\d+)\s*회/);return match?match[1]+"회":"기수 미기재";}\nfunction teamOrder(team){return team==="청룡"?0:team==="백호"?1:2;}\nfunction sortByTeamAndGraduation(rows){return [...rows].sort((a,b)=>teamOrder(a.team)-teamOrder(b.team)||graduationNumber(a)-graduationNumber(b)||String(a.name||"").localeCompare(String(b.name||""),"ko"));}\nfunction normalizeMemberName(name){return String(name||"").replace(/\\s+/g,"").trim();}
+function graduationLabel(member){const match=String(member?.note||"").match(/졸업기수\s*:\s*(\d+)\s*회/);return match?match[1]+"회":"기수 미기재";}
+function teamOrder(team){return team==="청룡"?0:team==="백호"?1:2;}
+function sortByTeamAndGraduation(rows){return [...rows].sort((a,b)=>teamOrder(a.team)-teamOrder(b.team)||graduationNumber(a)-graduationNumber(b)||String(a.name||"").localeCompare(String(b.name||""),"ko"));}
+function normalizeMemberName(name){return String(name||"").replace(/\s+/g,"").trim();}
 function sortByGraduation(rows,members=[]){
  const byNo=new Map(members.map(m=>[String(m.member_no),m]));
  return [...(rows||[])].sort((a,b)=>{
