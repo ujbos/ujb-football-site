@@ -474,7 +474,7 @@ if(section==="dues"||section==="attendance"){
    const missing=Math.max(0,activeMembers.length-latestByMember.size);
    const absent=recordedAbsent+missing;
    const ratio=activeMembers.length?Math.round(attended/activeMembers.length*100):0;
-   const rate=document.createElement("p");rate.textContent="최근 출석 집계: 전체 "+activeMembers.length+"명 · 참석 "+attended+"명 · 지각 "+late+"명 · 불참 "+absent+"명 · 공결 "+excused+"명 · 참석률 "+ratio+"%";summary.append(rate);
+   const rate=document.createElement("p");rate.textContent="최근 출석 집계: 전체 "+activeMembers.length+"명 · 참석 "+attended+"명 · 불참 "+absent+"명 · 참석률 "+ratio+"%";summary.append(rate);
    const personal=document.createElement("section");personal.className="card";personal.style.cssText="display:block!important;visibility:visible!important;margin:16px 0;padding:16px;border:2px solid #c9a64b;border-radius:12px;background:#202126;color:#fff";
    const ph=document.createElement("h3");ph.textContent="2026년 출석 랭킹 대시보드";ph.style.cssText="display:block;color:#f0cf68;margin:0 0 12px";personal.append(ph);
    const counted=memberRoster.filter(m=>m.status==="활동"&&m.annual_attendance_count!==null&&m.annual_attendance_count!==undefined&&String(m.annual_attendance_count).trim()!==""&&Number.isFinite(Number(m.annual_attendance_count)));
