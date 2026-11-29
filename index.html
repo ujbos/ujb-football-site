@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101114;color:#fff;font-family:Arial,sans-serif}
-header{background:#191919;padding:24px;text-align:center;border-bottom:2px solid #c6a34a}
+header{position:relative;background:#191919;padding:48px 16px 18px;text-align:center;border-bottom:2px solid #c6a34a}.account-button{position:absolute;top:10px;right:12px;padding:7px 10px;font-size:12px;font-weight:600;border:1px solid #806b35;border-radius:7px;background:#292a2f;color:#f3d77f;white-space:nowrap}@media(min-width:700px){.account-button{right:max(16px,calc((100vw - 850px)/2))}}
 h1{color:#e0bd62;margin:0;font-size:23px}
 header p{color:#aaa}
 main{max-width:850px;margin:30px auto;padding:16px}
@@ -29,6 +29,7 @@ footer{text-align:center;color:#777;padding:25px}
 </head>
 <body>
 <header id="siteHeader" class="hidden">
+<button class="account-button" onclick="openPinModal()" aria-label="내 정보 및 PIN 변경">내 정보 · PIN 변경</button>
 <h1>의정부고등학교 축구동우회</h1>
 <p>UIJEONGBU HIGH SCHOOL · SINCE 1993</p>
 </header>
@@ -55,7 +56,6 @@ footer{text-align:center;color:#777;padding:25px}
 <button onclick="menu('사진첩')">사진첩</button>
 <button onclick="menu('자료실')">자료실</button>
 </nav>
-<button onclick="openPinModal()" style="width:100%;margin-top:14px">내 정보 및 PIN 변경</button>
 <div id="menuArea"></div>
 <button onclick="logout()" style="margin-top:20px;width:100%">로그아웃</button>
 </div>
