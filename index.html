@@ -273,16 +273,6 @@ async function menu(name){
  }
  const list=document.createElement("div");area.append(list);
  async function loadRows(){try{let result=section==="members"&&!admin?await clubRequest("attendance_dashboard","members"):await clubRequest("list",section);let memberRoster=[];if(["members","dues","attendance"].includes(section)){memberRoster=section==="members"?result.rows:(section==="attendance"?(await clubRequest("attendance_dashboard","members")).rows:(section==="dues"?(result.duesMembers||[]):(await clubRequest("list","members")).rows));result.rows=sortByGraduation(result.rows,memberRoster);}status.textContent=result.rows.length+"건의 자료";list.replaceChildren();
- if(section==="finance"&&!admin){
-  const f=result.publicFinance||{},snap=(result.snapshots||[])[0],won=n=>new Intl.NumberFormat("ko-KR").format(Number(n)||0)+"원";
-  const income=Number(f.income)||0,expense=Number(f.expense)||0,balance=Number(f.baseBalance||0)+income-expense;
-  const dash=document.createElement("div");dash.className="card";const title=document.createElement("h3");title.textContent="재정 현황 대시보드";dash.append(title);
-  const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px";
-  const cards=snap?[["직전 결산 잔액",Number(f.baseBalance)||0],["결산 이후 수입",income],["결산 이후 지출",expense],["현재 잔액",balance]]:[["누적 수입",income],["누적 지출",expense],["누적 순수지",income-expense]];
-  cards.forEach(([k,v])=>{const box=document.createElement("div");box.style.cssText="background:#17181c;border:1px solid #806b35;border-radius:10px;padding:13px";const label=document.createElement("small");label.textContent=k;const value=document.createElement("h3");value.textContent=won(v);value.style.color="#f0cf68";box.append(label,value);grid.append(box);});dash.append(grid);
-  const note=document.createElement("p");note.style.cssText="color:#d4c18a;font-size:13px";note.textContent=snap?"기준 결산일: "+snap.period_end+" · "+(snap.period_label||"기존 결산자료")+" · 결산 이후 거래 기준 실시간 합산":"등록된 거래의 누적 수지 기준 · 기존 기준 결산자료 없음";dash.append(note);
-  list.append(dash);return;
- }
  let visibleRows=result.rows;
  if(section==="members"){
   const searchCard=document.createElement("div");searchCard.className="card";searchCard.style.cssText="margin-bottom:14px";
@@ -309,6 +299,7 @@ async function menu(name){
   dash.append(grid);
   const baseNote=document.createElement("p");baseNote.style.color="#d4c18a";baseNote.textContent=snapshot?"기준 결산일: "+snapshot.period_end+" · "+(snapshot.period_label||"기존 결산자료")+" · 새 거래 등록 후 자동 재집계":"기존 기준 결산자료가 없어 등록된 거래의 누적 수지만 표시합니다.";dash.append(baseNote);list.append(dash);
   const report=document.createElement("div");report.className="card";const title=document.createElement("h3");title.textContent="기간별 재정 결산 및 다운로드";report.append(title);
+  if(!admin){const readOnly=document.createElement("p");readOnly.textContent="일반 회원은 조회 및 다운로드만 가능하며, 재정 자료의 등록·수정·삭제는 관리자만 할 수 있습니다.";readOnly.style.cssText="color:#d4c18a;font-size:13px;margin:8px 0";report.append(readOnly);}
   const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px";
   const startLabel=document.createElement("label");startLabel.textContent="결산 시작일";startLabel.style.color="#e0bd62";
   const start=document.createElement("input");start.type="date";start.style.display="block";start.style.width="100%";start.style.marginTop="6px";
