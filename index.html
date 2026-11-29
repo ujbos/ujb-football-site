@@ -393,22 +393,58 @@ async function menu(name){
  if(section==="dues"){
  const year=String(new Date().getFullYear()),period=year+"년",active=memberRoster.filter(m=>m.status==="활동");
  const annual=active.filter(m=>(m.payment_plan||"연납")==="연납"),monthly=active.filter(m=>m.payment_plan==="월납");
- const byNo=new Map((result.rows||[]).filter(r=>String(r.target_period||"")===period).map(r=>[String(r.member_no),r]));
+ const yearRows=(result.rows||[]).filter(r=>String(r.target_period||"")===period);
+ const byNo=new Map(yearRows.map(r=>[String(r.member_no),r]));
+ const monthlyRows=(result.rows||[]).filter(r=>String(r.target_period||"").startsWith(year+"년 ")&&/월$/.test(String(r.target_period||"")));
+ const monthlyByKey=new Map(monthlyRows.map(r=>[String(r.member_no)+"|"+String(r.target_period),r]));
  const paid=annual.filter(m=>byNo.get(String(m.member_no))?.pay_status==="완납").length,ratio=annual.length?Math.round(paid/annual.length*100):0;
+ const monthlyPaid=monthlyRows.filter(r=>r.pay_status==="완납").length;
  const dash=document.createElement("div");dash.className="card";const head=document.createElement("h3");head.textContent=year+"년 회비 납부 현황";dash.append(head);
  const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px";
- [["연납 회원",annual.length+"명"],["연납 완납",paid+"명"],["연납 미납",Math.max(0,annual.length-paid)+"명"],["완납 비율",ratio+"%"],["월납 회원",monthly.length+"명"]].forEach(([k,v])=>{const box=document.createElement("div");box.style.cssText="background:#17181c;border:1px solid #806b35;border-radius:9px;padding:12px";const label=document.createElement("small");label.textContent=k;const value=document.createElement("h3");value.textContent=v;value.style.color="#f0cf68";box.append(label,value);grid.append(box);});dash.append(grid);
- const note=document.createElement("p");note.style.cssText="color:#bbb;font-size:12px";note.textContent="완납 비율은 연납 회원 기준입니다. 월납 회원은 인원수만 공개합니다.";dash.append(note);list.append(dash);
+ [["연납 회원",annual.length+"명"],["연납 완납",paid+"명"],["연납 미납",Math.max(0,annual.length-paid)+"명"],["연납 완납 비율",ratio+"%"],["월납 회원",monthly.length+"명"],["월납 납입 체크",monthlyPaid+"건"]].forEach(([k,v])=>{const box=document.createElement("div");box.style.cssText="background:#17181c;border:1px solid #806b35;border-radius:9px;padding:12px";const label=document.createElement("small");label.textContent=k;const value=document.createElement("h3");value.textContent=v;value.style.color="#f0cf68";box.append(label,value);grid.append(box);});dash.append(grid);
+ const note=document.createElement("p");note.style.cssText="color:#bbb;font-size:12px";note.textContent="연납 회원은 완납/미납으로, 월납 회원은 1월부터 12월까지 매월 납입 여부를 체크합니다. 월납 개인별 현황은 관리자만 볼 수 있습니다.";dash.append(note);list.append(dash);
  const panel=document.createElement("div");panel.className="card";const title=document.createElement("h3");title.textContent=admin?"전체 회원 회비 관리":"연납 회원 납부 현황";panel.append(title);
- const duesEditors=[];
- (admin?active:annual).sort((a,b)=>graduationNumber(a)-graduationNumber(b)||String(a.name||"").localeCompare(String(b.name||""),"ko")).forEach(m=>{const r=byNo.get(String(m.member_no)),paidNow=r?.pay_status==="완납",item=document.createElement("div");item.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px;margin:7px 0;background:#17181c;border:1px solid #555;border-radius:8px";const who=document.createElement("strong");who.textContent=graduationLabel(m)+" · "+m.name;item.append(who);
- if(admin){const controls=document.createElement("div");controls.style.cssText="display:flex;gap:6px;align-items:center";const plan=document.createElement("select");["연납","월납","제외"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="제외"?"회비 제외":v;plan.append(o);});plan.value=["연납","월납","제외"].includes(m.payment_plan)?m.payment_plan:"연납";const state=document.createElement("select");["완납","미납"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;state.append(o);});state.value=paidNow?"완납":"미납";state.disabled=plan.value==="제외";plan.addEventListener("change",()=>{state.disabled=plan.value==="제외";});duesEditors.push({member:m,plan,state});controls.append(plan,state);item.append(controls);}
- else{const badge=document.createElement("strong");badge.textContent=paidNow?"완납":"미납";badge.style.color=paidNow?"#8bd49b":"#ff9d82";item.append(badge);}panel.append(item);});
- if(!annual.length){const empty=document.createElement("p");empty.textContent="등록된 연납 회원이 없습니다.";panel.append(empty);}
-if(admin){const saveAll=document.createElement("button");saveAll.type="button";saveAll.textContent="변경사항 한 번에 저장";saveAll.style.cssText="width:100%;margin-top:14px;padding:14px;font-size:16px;font-weight:700;background:#c6a34a;color:#171717;border:0;border-radius:9px";
-saveAll.onclick=async()=>{if(!confirm("변경한 모든 회원의 납부 방식을 한 번에 저장할까요?"))return;saveAll.disabled=true;saveAll.textContent="저장 중...";try{for(const entry of duesEditors){await clubRequest("update","dues",{member_no:entry.member.member_no,payment_plan:entry.plan.value,pay_status:entry.state.value,target_period:period});}status.textContent="회원 "+duesEditors.length+"명의 회비 설정을 저장했습니다.";await loadRows();}catch(e){status.textContent="저장 중 오류: "+e.message+" 일부 항목은 저장되었을 수 있습니다. 다시 확인해 주세요.";saveAll.disabled=false;saveAll.textContent="변경사항 한 번에 저장";}};panel.append(saveAll);}
-list.append(panel);
- if(admin){const monthlyNote=document.createElement("p");monthlyNote.style.color="#bbb";monthlyNote.textContent="월납 회원 "+monthly.length+"명 · 월납 개인별 납부 상태는 공개하지 않습니다.";list.append(monthlyNote);}return;
+ const duesEditors=[],monthlyEditors=[];
+ (admin?active:annual).sort((a,b)=>graduationNumber(a)-graduationNumber(b)||String(a.name||"").localeCompare(String(b.name||""),"ko")).forEach(m=>{
+  const r=byNo.get(String(m.member_no)),paidNow=r?.pay_status==="완납",item=document.createElement("div");item.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px;margin:7px 0;background:#17181c;border:1px solid #555;border-radius:8px";
+  const who=document.createElement("strong");who.textContent=graduationLabel(m)+" · "+m.name;item.append(who);
+  if(admin){
+   const controls=document.createElement("div");controls.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";
+   const plan=document.createElement("select");["연납","월납","제외"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="제외"?"회비 제외":v;plan.append(o);});plan.value=["연납","월납","제외"].includes(m.payment_plan)?m.payment_plan:"연납";
+   const state=document.createElement("select");["완납","미납"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;state.append(o);});state.value=paidNow?"완납":"미납";state.disabled=plan.value!=="연납";
+   plan.addEventListener("change",()=>{state.disabled=plan.value!=="연납";});duesEditors.push({member:m,plan,state});controls.append(plan,state);item.append(controls);
+  }else{const badge=document.createElement("strong");badge.textContent=paidNow?"완납":"미납";badge.style.color=paidNow?"#8bd49b":"#ff9d82";item.append(badge);}
+  panel.append(item);
+ });
+ if(!annual.length&&!monthly.length){const empty=document.createElement("p");empty.textContent="등록된 회비 대상 회원이 없습니다.";panel.append(empty);}
+ if(admin&&monthly.length){
+  const monthlyTitle=document.createElement("h3");monthlyTitle.textContent=year+"년 월납 회원별 납입 체크";monthlyTitle.style.cssText="margin-top:22px;color:#e0bd62";panel.append(monthlyTitle);
+  const monthHelp=document.createElement("p");monthHelp.style.cssText="font-size:12px;color:#bbb";monthHelp.textContent="납입한 달에 체크한 뒤 아래 저장 버튼을 한 번만 눌러주세요.";panel.append(monthHelp);
+  monthly.sort((a,b)=>graduationNumber(a)-graduationNumber(b)||String(a.name||"").localeCompare(String(b.name||""),"ko")).forEach(m=>{
+   const box=document.createElement("div");box.style.cssText="padding:12px;margin:9px 0;background:#17181c;border:1px solid #555;border-radius:9px";
+   const label=document.createElement("strong");label.textContent=graduationLabel(m)+" · "+m.name;label.style.cssText="display:block;margin-bottom:10px";box.append(label);
+   const months=document.createElement("div");months.style.cssText="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px";
+   const checks=[];
+   for(let month=1;month<=12;month++){
+    const target=year+"년 "+month+"월",old=monthlyByKey.get(String(m.member_no)+"|"+target),wrap=document.createElement("label");
+    wrap.style.cssText="display:flex;align-items:center;gap:5px;padding:8px 4px;border:1px solid #555;border-radius:7px;font-size:13px";
+    const check=document.createElement("input");check.type="checkbox";check.checked=old?.pay_status==="완납";check.style.cssText="width:18px;height:18px;margin:0;accent-color:#c6a34a";
+    const textLabel=document.createElement("span");textLabel.textContent=month+"월";wrap.append(check,textLabel);months.append(wrap);checks.push({month,check});
+   }
+   box.append(months);panel.append(box);monthlyEditors.push({member:m,checks});
+  });
+ }
+ if(admin){
+  const saveAll=document.createElement("button");saveAll.type="button";saveAll.textContent="변경사항 한 번에 저장";saveAll.style.cssText="width:100%;margin-top:14px;padding:14px;font-size:16px;font-weight:700;background:#c6a34a;color:#171717;border:0;border-radius:9px";
+  saveAll.onclick=async()=>{if(!confirm("연납/월납 방식과 월별 납입 체크를 모두 저장할까요?"))return;saveAll.disabled=true;saveAll.textContent="저장 중...";try{
+   for(const entry of duesEditors){await clubRequest("update","dues",{member_no:entry.member.member_no,payment_plan:entry.plan.value,pay_status:entry.state.value,target_period:period});}
+   for(const entry of monthlyEditors){await clubRequest("save_monthly_dues","dues",{member_no:entry.member.member_no,year,paid_months:entry.checks.filter(x=>x.check.checked).map(x=>x.month)});}
+   status.textContent="연납/월납 설정과 월별 납입 현황을 저장했습니다.";await loadRows();
+  }catch(e){status.textContent="저장 중 오류: "+e.message+" 일부 항목은 저장되었을 수 있습니다. 다시 확인해 주세요.";saveAll.disabled=false;saveAll.textContent="변경사항 한 번에 저장";}};
+  panel.append(saveAll);
+ }
+ list.append(panel);
+ if(admin){const monthlyNote=document.createElement("p");monthlyNote.style.cssText="color:#bbb;font-size:12px";monthlyNote.textContent="월납 회원 "+monthly.length+"명 · 납입 체크 "+monthlyPaid+"건";list.append(monthlyNote);}return;
 }
 if(section==="dues"||section==="attendance"){
   const summary=document.createElement("div");summary.className="card";const sh=document.createElement("h3");sh.textContent=section==="dues"?"회비 현황 요약":"출석 현황 요약";summary.append(sh);
