@@ -328,6 +328,67 @@ async function menu(name){
    const plans=document.createElement("p");plans.textContent="활동 회원 회비 방식: "+Object.entries(result.memberPlanCounts||{}).map(([k,v])=>k+" "+v+"명").join(" · ");summary.append(plans);
    const source=document.createElement("small");source.textContent="자료 출처: "+(snapshot.source_file||"업로드 결산 자료")+" (기존 결산 요약이며 개별 거래와 구분)";source.style.color="#aaa";summary.append(source);list.append(summary);
   }
+  // 수입·지출을 분리한 목록과 선택형 상세 화면
+  const ledger=document.createElement("section");ledger.className="card";ledger.style.cssText="padding:16px";
+  const ledgerTitle=document.createElement("h3");ledgerTitle.textContent="수입·지출 거래 목록";ledger.append(ledgerTitle);
+  const tabs=document.createElement("div");tabs.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0";
+  const incomeBtn=document.createElement("button"),expenseBtn=document.createElement("button");
+  incomeBtn.textContent="수입 목록 ("+transactions.filter(x=>x.tx_type==="수입").length+"건)";
+  expenseBtn.textContent="지출 목록 ("+transactions.filter(x=>x.tx_type==="지출").length+"건)";
+  tabs.append(incomeBtn,expenseBtn);ledger.append(tabs);
+  const ledgerList=document.createElement("div"),detail=document.createElement("div");
+  detail.style.cssText="margin-top:14px";
+  ledger.append(ledgerList,detail);list.append(ledger);
+  let activeType="수입";
+  const renderLedger=()=>{
+   incomeBtn.style.background=activeType==="수입"?"#c6a34a":"#34353a";incomeBtn.style.color=activeType==="수입"?"#111":"#fff";
+   expenseBtn.style.background=activeType==="지출"?"#c6a34a":"#34353a";expenseBtn.style.color=activeType==="지출"?"#111":"#fff";
+   ledgerList.replaceChildren();detail.replaceChildren();
+   const rows=transactions.filter(x=>x.tx_type===activeType).sort((a,b)=>String(b.tx_date||"").localeCompare(String(a.tx_date||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+   const total=document.createElement("p");total.style.cssText="color:#e0bd62;margin:8px 0 12px";total.textContent=activeType+" 합계 · "+won(sum(rows,activeType));ledgerList.append(total);
+   if(!rows.length){const empty=document.createElement("p");empty.textContent="등록된 "+activeType+" 자료가 없습니다.";empty.style.color="#aaa";ledgerList.append(empty);return;}
+   rows.forEach((row,index)=>{
+    const item=document.createElement("button");item.type="button";item.style.cssText="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin:7px 0;padding:13px;background:#17181c;color:#fff;border:1px solid #65552e;border-radius:9px";
+    const left=document.createElement("span");left.style.cssText="display:block;min-width:0";
+    const category=document.createElement("strong");category.textContent=row.category||"항목 미분류";category.style.cssText="display:block;color:#f0cf68;font-size:15px";
+    const date=document.createElement("small");date.textContent=(row.tx_date||"날짜 미기재")+(row.description?" · "+row.description:"");date.style.cssText="display:block;color:#bbb;margin-top:5px;overflow-wrap:anywhere";
+    left.append(category,date);
+    const right=document.createElement("strong");right.textContent=won(row.amount);right.style.cssText="white-space:nowrap;font-size:14px";
+    item.append(left,right);item.onclick=()=>renderDetail(row);ledgerList.append(item);
+    if(index===0&&!detail.childNodes.length)renderDetail(row);
+   });
+  };
+  const renderDetail=row=>{
+   detail.replaceChildren();
+   const box=document.createElement("div");box.style.cssText="background:#17181c;border:1px solid #806b35;border-radius:10px;padding:15px;margin-top:10px";
+   const heading=document.createElement("h4");heading.textContent=activeType+" 상세 내역";heading.style.cssText="color:#e0bd62;margin:0 0 12px";box.append(heading);
+   [["날짜",row.tx_date||"-"],["수입/지출",row.tx_type||"-"],["항목",row.category||"-"],["금액",won(row.amount)],["내용",row.description||"내용 없음"],["작성자",row.created_by||"-"]].forEach(([label,value])=>{
+    const line=document.createElement("div");line.style.cssText="padding:8px 0;border-bottom:1px solid #333";
+    const key=document.createElement("strong");key.textContent=label+" · ";key.style.color="#d8bd78";
+    const val=document.createElement("span");val.textContent=value;val.style.whiteSpace="pre-wrap";line.append(key,val);box.append(line);
+   });
+   const actions=document.createElement("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-top:13px";
+   if(row.receipt_file_id){
+    const receipt=document.createElement("button");receipt.textContent="증빙서류 열기";receipt.onclick=async()=>{const tab=window.open("about:blank","_blank");try{const result=await clubRequest("get_receipt","finance",{tx_id:row.tx_id});if(tab)tab.location.href=result.url;else status.textContent="팝업을 허용한 뒤 다시 시도해 주세요.";}catch(e){if(tab)tab.close();status.textContent=e.message;}};actions.append(receipt);
+   }
+   if(admin){
+    const edit=document.createElement("button");edit.textContent="내용 수정";edit.onclick=async()=>{
+     const tx_date=prompt("날짜 (YYYY-MM-DD)",row.tx_date||"");if(tx_date===null)return;
+     const tx_type=prompt("수입 또는 지출",row.tx_type||"수입");if(tx_type===null)return;if(!["수입","지출"].includes(tx_type.trim())){status.textContent="수입 또는 지출로 입력해 주세요.";return;}
+     const category=prompt("항목",row.category||"");if(category===null)return;
+     const amount=prompt("금액",String(row.amount||""));if(amount===null)return;
+     const description=prompt("내용",row.description||"");if(description===null)return;
+     try{await clubRequest("update","finance",{tx_id:row.tx_id,tx_date,tx_type:tx_type.trim(),category,amount,description});status.textContent="재정 자료를 수정했습니다.";await loadRows();}catch(e){status.textContent=e.message;}
+    };
+    const del=document.createElement("button");del.textContent="삭제";del.style.background="#9b4545";del.onclick=async()=>{if(!confirm((row.tx_date||"")+" · "+(row.tx_type||"")+" "+(row.category||"")+" "+won(row.amount)+"을 삭제할까요? 증빙서류도 함께 삭제됩니다."))return;try{const result=await clubRequest("delete","finance",{tx_id:row.tx_id});status.textContent=result.message;await loadRows();}catch(e){status.textContent=e.message;}};
+    actions.append(edit,del);
+   }
+   box.append(actions);detail.append(box);
+  };
+  incomeBtn.onclick=()=>{activeType="수입";renderLedger();};
+  expenseBtn.onclick=()=>{activeType="지출";renderLedger();};
+  renderLedger();
+  return;
  }
  if(section==="dues"||section==="attendance"){
   const summary=document.createElement("div");summary.className="card";const sh=document.createElement("h3");sh.textContent=section==="dues"?"회비 현황 요약":"출석 현황 요약";summary.append(sh);
