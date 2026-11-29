@@ -125,8 +125,33 @@ function showHome(member){
  document.getElementById("homeBox").classList.remove("hidden");
  document.getElementById("welcome").textContent=
   member.name+"님 환영합니다. ("+member.role+")";
+ const old=document.getElementById("loginHistoryNav");if(old)old.remove();
+ if(String(member.position||"").trim()==="사무국장"){
+  const b=document.createElement("button");b.id="loginHistoryNav";b.textContent="로그인 기록";b.onclick=()=>showLoginHistory("2h");document.querySelector("#homeBox nav").append(b);
+ }
 }
 
+async function showLoginHistory(range="2h"){
+ const area=document.getElementById("menuArea");area.replaceChildren();
+ const title=document.createElement("h2");title.textContent="회원 로그인 기록";area.append(title);
+ const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0";
+ const labels=[["2h","최근 2시간"],["today","오늘"],["7d","최근 7일"]];
+ for(const [value,label] of labels){const b=document.createElement("button");b.textContent=label;b.style.cssText="width:auto;padding:10px 14px";b.onclick=()=>showLoginHistory(value);if(value===range)b.style.background="#806b35";controls.append(b);}
+ area.append(controls);
+ const status=document.createElement("p");status.textContent="로그인 기록을 불러오는 중입니다.";area.append(status);
+ try{
+  const result=await clubRequest("login_history","login_history",{range});
+  status.textContent=result.rows.length?result.rows.length+"건의 로그인 기록":"해당 기간의 로그인 기록이 없습니다.";
+  const table=document.createElement("div");table.className="card";table.style.overflowX="auto";
+  const t=document.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;min-width:280px";
+  const head=document.createElement("tr");
+  for(const label of ["회원 이름","로그인 날짜 및 시각"]){const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:10px;border-bottom:1px solid #806b35;text-align:left;color:#e0bd62";head.append(th);}
+  const thead=document.createElement("thead");thead.append(head);t.append(thead);
+  const tbody=document.createElement("tbody");
+  for(const row of result.rows){const tr=document.createElement("tr");const name=document.createElement("td");name.textContent=row.member_name;const time=document.createElement("td");time.textContent=new Date(row.logged_in_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});for(const td of [name,time])td.style.cssText="padding:10px;border-bottom:1px solid #444";tr.append(name,time);tbody.append(tr);}
+  t.append(tbody);table.append(t);area.append(table);
+ }catch(err){status.textContent=err.message;}
+}
 const sectionMap={"회원 관리":"members","회비 관리":"dues","재정 관리":"finance","출석 관리":"attendance","일정 및 경기":"schedules","공지사항":"notices"};
 const fieldMap={members:[["name","회원 이름"],["phone","연락처"],["joined_date","가입일"],["category","회원등급"],["position","직책"],["payment_plan","회비 납부 방식"],["role","권한(일반회원/관리자)"],["note","졸업기수"]],schedules:[["event_type","구분"],["title","제목"],["event_date","날짜"],["start_time","시간"],["location","장소"],["description","내용"]],notices:[["category","분류"],["title","제목"],["content","내용"]],finance:[["tx_date","날짜"],["tx_type","수입/지출"],["category","항목"],["amount","금액(원)"],["description","내용"]],dues:[["member_no","회원번호"],["name","회원 이름"],["payment_plan","납부 방식"],["target_period","대상 기간"],["amount","금액(원)"],["pay_status","납부 상태"],["paid_date","납부일"]],attendance:[["event_date","날짜"],["event_title","행사명"],["member_no","회원번호"],["name","회원 이름"],["category","분류"],["att_status","출석 상태"],["note","비고"]]};
 function receiptMime(file){if(file.type&&["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))return file.type;const ext=String(file.name||"").split(".").pop().toLowerCase();return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"})[ext]||"";}
