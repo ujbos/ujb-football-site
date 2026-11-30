@@ -185,9 +185,10 @@ async function menu(name){
   const rules=document.createElement("div");rules.className="card";
   const rulesTitle=document.createElement("h3");rulesTitle.textContent="📘 회칙";rulesTitle.style.color="#e0bd62";
   const rulesDate=document.createElement("p");rulesDate.textContent="개정일: 2026년 7월 26일";
-  const rulesDesc=document.createElement("p");rulesDesc.textContent="동우회 회칙 전문을 이곳에서 바로 읽어볼 수 있습니다.";
-  const rulesState=document.createElement("p");rulesState.textContent="회칙 파일을 등록하면 이곳에서 바로 열람할 수 있습니다.";rulesState.style.cssText="color:#f0cf68;font-size:14px";
-  rules.append(rulesTitle,rulesDate,rulesDesc,rulesState);resourceArea.append(rules);
+  const rulesDesc=document.createElement("p");rulesDesc.textContent="2026년 7월 26일 개정된 회칙 전문입니다. 모든 회원이 바로 열람할 수 있습니다.";
+  const rulesButton=document.createElement("button");rulesButton.textContent="📖 회칙 전문 보기";rulesButton.style.cssText="width:100%;margin-top:10px";
+  rulesButton.onclick=()=>window.open("rules.html","_blank","noopener");
+  rules.append(rulesTitle,rulesDate,rulesDesc,rulesButton);resourceArea.append(rules);
   const shopCard=document.createElement("div");shopCard.className="card";
   const shopTitle=document.createElement("h3");shopTitle.textContent="⚽ 축구용품 구매 사이트";shopTitle.style.color="#e0bd62";shopCard.append(shopTitle);
   const shopIntro=document.createElement("p");shopIntro.textContent="축구화, 풋살화, 유니폼 및 각종 축구용품을 구매할 수 있는 사이트입니다.";shopIntro.style.color="#bbb";shopCard.append(shopIntro);
