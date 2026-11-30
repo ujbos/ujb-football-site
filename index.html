@@ -178,6 +178,25 @@ function sortByGraduation(rows,members=[]){
 }
 async function clubRequest(action,section,data={}){const res=await fetch(PROJECT_URL+"/functions/v1/club-api",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({token:localStorage.getItem("ujb_token"),action,section,data})});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.message||"요청에 실패했습니다.");return result;}
 async function menu(name){
+ if(name==="자료실"){
+  const resourceArea=document.getElementById("menuArea");resourceArea.replaceChildren();
+  const title=document.createElement("h2");title.textContent="자료실";resourceArea.append(title);
+  const intro=document.createElement("p");intro.textContent="동우회 운영에 필요한 자료와 축구용품 구매 정보를 확인할 수 있습니다.";intro.style.color="#bbb";resourceArea.append(intro);
+  const rules=document.createElement("div");rules.className="card";
+  const rulesTitle=document.createElement("h3");rulesTitle.textContent="📘 회칙";rulesTitle.style.color="#e0bd62";
+  const rulesDate=document.createElement("p");rulesDate.textContent="개정일: 2026년 7월 26일";
+  const rulesDesc=document.createElement("p");rulesDesc.textContent="동우회 회칙 전문을 이곳에서 바로 읽어볼 수 있습니다.";
+  const rulesState=document.createElement("p");rulesState.textContent="회칙 파일을 등록하면 이곳에서 바로 열람할 수 있습니다.";rulesState.style.cssText="color:#f0cf68;font-size:14px";
+  rules.append(rulesTitle,rulesDate,rulesDesc,rulesState);resourceArea.append(rules);
+  const shopCard=document.createElement("div");shopCard.className="card";
+  const shopTitle=document.createElement("h3");shopTitle.textContent="⚽ 축구용품 구매 사이트";shopTitle.style.color="#e0bd62";shopCard.append(shopTitle);
+  const shopIntro=document.createElement("p");shopIntro.textContent="축구화, 풋살화, 유니폼 및 각종 축구용품을 구매할 수 있는 사이트입니다.";shopIntro.style.color="#bbb";shopCard.append(shopIntro);
+  const shops=[["나이키 공식 온라인 스토어","https://www.nike.com/kr/w/football-1gdj0"],["아디다스 축구 공식 스토어","https://www.adidas.co.kr/football"],["카포스토어","https://www.capostore.co.kr/"],["싸커코리아","https://www.soccerkorea.co.kr/"],["티엠포","https://tiempo.co.kr/"],["오케이싸커","https://www.oksoccer.co.kr/"]];
+  shops.forEach(([label,url])=>{const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=label+" ↗";link.style.cssText="display:block;padding:13px 14px;margin:9px 0;background:#292a2f;border:1px solid #806b35;border-radius:8px;color:#f3d77f;text-decoration:none;font-weight:bold";shopCard.append(link);});
+  const notice=document.createElement("p");notice.textContent="※ 외부 쇼핑몰로 이동합니다. 구매 전 상품 가격·사이즈·배송 및 교환/반품 조건을 확인해 주세요.";notice.style.cssText="font-size:12px;color:#999;line-height:1.6;margin-top:14px";shopCard.append(notice);resourceArea.append(shopCard);
+  return;
+ }
+
  const area=document.getElementById("menuArea");area.replaceChildren();const section=sectionMap[name];if(!section)return;
  const title=document.createElement("h2");title.textContent=name;area.append(title);
  const status=document.createElement("p");status.textContent="자료를 불러오는 중입니다.";area.append(status);
