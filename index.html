@@ -35,7 +35,7 @@ footer{text-align:center;color:#777;padding:25px}
 <p>UIJEONGBU HIGH SCHOOL · SINCE 1993</p>
 </header>
 <main>
-<div class="card login" id="loginBox">
+<div class="card login hidden" id="loginBox">
 <div class="login-brand"><img src="https://ujbos.github.io/ujb-football-site/assets/ujb-football-logo-dragon-tiger.webp?v=20261128" alt="의정부고등학교 축구동우회 공식 로고" width="240" height="120"></div>
 <p class="login-intro">회원 이름과 개인 PIN을 입력해 주세요.</p>
 <input id="memberName" autocomplete="username" placeholder="회원 이름">
@@ -660,15 +660,18 @@ if(section==="dues"||section==="attendance"){
  await loadRows();
 }
 async function restoreSession(){
+ const loginBox=document.getElementById("loginBox");
  const token=localStorage.getItem("ujb_token"),raw=localStorage.getItem("ujb_member");
- if(!token||!raw)return;
+ if(!token||!raw){loginBox.classList.remove("hidden");return;}
  try{
   const member=JSON.parse(raw);
+  if(!member||!member.member_no||!member.name)throw new Error("저장된 회원 정보가 올바르지 않습니다.");
   await clubRequest("list","notices");
   showHome(member);
  }catch(e){
   localStorage.removeItem("ujb_token");localStorage.removeItem("ujb_member");
   document.getElementById("message").textContent="로그인 정보가 만료되었습니다. 다시 로그인해 주세요.";
+  loginBox.classList.remove("hidden");
  }
 }
 function openPinModal(){
