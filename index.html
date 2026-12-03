@@ -190,6 +190,12 @@ async function menu(name){
   const rulesButton=document.createElement("button");rulesButton.textContent="📖 회칙 전문 보기";rulesButton.style.cssText="width:100%;margin-top:10px";
   rulesButton.onclick=()=>window.open("rules.html","_blank","noopener");
   rules.append(rulesTitle,rulesDate,rulesDesc,rulesButton);resourceArea.append(rules);
+  const execCard=document.createElement("div");execCard.className="card";
+  const execTitle=document.createElement("h3");execTitle.textContent="🏅 의축 역대 임원진";execTitle.style.color="#e0bd62";
+  const execDesc=document.createElement("p");execDesc.textContent="1993년부터 역대 회장·감독·사무국장 명단을 확인할 수 있습니다.";execDesc.style.color="#bbb";
+  const execButton=document.createElement("button");execButton.textContent="📋 역대 임원진 보기";execButton.style.cssText="width:100%;margin-top:10px";
+  execButton.onclick=()=>window.open("executives.html","_blank","noopener");
+  execCard.append(execTitle,execDesc,execButton);resourceArea.append(execCard);
   const shopCard=document.createElement("div");shopCard.className="card";
   const shopTitle=document.createElement("h3");shopTitle.textContent="⚽ 축구용품 구매 사이트";shopTitle.style.color="#e0bd62";shopCard.append(shopTitle);
   const shopIntro=document.createElement("p");shopIntro.textContent="축구화, 풋살화, 유니폼 및 각종 축구용품을 구매할 수 있는 사이트입니다.";shopIntro.style.color="#bbb";shopCard.append(shopIntro);
