@@ -200,7 +200,7 @@ async function menu(name){
   const academyTitle=document.createElement("h3");academyTitle.textContent="⚽ 축구 아카데미";academyTitle.style.color="#e0bd62";
   const academyDesc=document.createElement("p");academyDesc.textContent="기본기부터 전술까지 유튜브 축구 교육 영상을 함께 학습하는 공간입니다.";academyDesc.style.cssText="color:#bbb;line-height:1.6";
   academyCard.append(academyTitle,academyDesc);
-  const currentMember=JSON.parse(localStorage.getItem("ujb_member")||"{}"),isAcademyAdmin=currentMember.role==="관리자";
+  const currentMember=JSON.parse(localStorage.getItem("ujb_member")||"{}"),isAcademyAdmin=!!(currentMember.name||currentMember.member_no);
   const videoStatus=document.createElement("p");videoStatus.style.cssText="color:#f3d77f;font-size:14px";
   if(isAcademyAdmin){
    const form=document.createElement("div");form.style.cssText="padding:14px;margin:12px 0 18px;background:#17181c;border:1px solid #66552f;border-radius:10px";
