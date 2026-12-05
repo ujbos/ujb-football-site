@@ -52,6 +52,7 @@ footer{text-align:center;color:#777;padding:25px}
 <button onclick="menu('회비 관리')">회비 관리</button>
 <button onclick="menu('재정 관리')">재정 관리</button>
 <button onclick="menu('출석 관리')">출석 관리</button>
+<button onclick="menu('아침식사 참석')">🍚 아침식사 참석</button>
 <button onclick="menu('일정 및 경기')">일정 및 경기</button>
 <button onclick="menu('공지사항')">공지사항</button>
 <button onclick="menu('사진첩')">사진첩</button>
@@ -178,7 +179,55 @@ function sortByGraduation(rows,members=[]){
  });
 }
 async function clubRequest(action,section,data={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);try{const res=await fetch(PROJECT_URL+"/functions/v1/club-api",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+PUBLISHABLE_KEY},body:JSON.stringify({token:localStorage.getItem("ujb_token"),action,section,data}),signal:controller.signal});const result=await res.json();if(!res.ok||!result.success)throw new Error(result.message||"요청에 실패했습니다.");return result;}catch(e){if(e.name==="AbortError")throw new Error("서버 응답이 지연되고 있습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.");throw e;}finally{clearTimeout(timer);}}
+let breakfastRefreshTimer=null;
 async function menu(name){
+ if(breakfastRefreshTimer){clearInterval(breakfastRefreshTimer);breakfastRefreshTimer=null;}
+ if(name==="아침식사 참석"){
+  const area=document.getElementById("menuArea");area.replaceChildren();
+  const card=document.createElement("div");card.className="card";
+  const title=document.createElement("h2");title.textContent="🍚 운동 후 아침식사 참석 등록";title.style.color="#e0bd62";
+  const intro=document.createElement("p");intro.textContent="아침식사에 참석할 회원은 본인 이름을 입력하고 등록해 주세요. 참석자 명단과 인원은 자동으로 갱신됩니다.";intro.style.cssText="color:#ccc;line-height:1.6";
+  const dateLine=document.createElement("p");dateLine.style.cssText="color:#e0bd62;font-weight:bold";
+  const form=document.createElement("div");form.style.cssText="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:14px 0";
+  const nameInput=document.createElement("input");nameInput.type="text";nameInput.maxLength=30;nameInput.autocomplete="name";nameInput.placeholder="본인 이름 입력";nameInput.setAttribute("aria-label","아침식사 참석 회원 이름");nameInput.style.cssText="flex:1;min-width:170px;margin:0";
+  const savedMember=JSON.parse(localStorage.getItem("ujb_member")||"{}");if(savedMember.name)nameInput.value=savedMember.name;
+  const joinButton=document.createElement("button");joinButton.type="button";joinButton.textContent="참석 등록";joinButton.style.cssText="width:auto;min-width:105px;margin:0";
+  form.append(nameInput,joinButton);
+  const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.cssText="min-height:24px;color:#f3d77f";
+  const summary=document.createElement("div");summary.style.cssText="margin:12px 0;padding:16px;border:1px solid #8a7544;border-radius:10px;background:#17181c;text-align:center";
+  const count=document.createElement("strong");count.style.cssText="display:block;color:#f0cf68;font-size:28px";
+  const countLabel=document.createElement("span");countLabel.textContent="현재 아침식사 참석 예정 인원";countLabel.style.color="#ddd";summary.append(count,countLabel);
+  const rosterTitle=document.createElement("h3");rosterTitle.textContent="오늘 참석자 명단";rosterTitle.style.color="#e0bd62";
+  const roster=document.createElement("div");roster.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px";
+  const foot=document.createElement("small");foot.textContent="※ 명단은 당일에만 표시되며 다음 날 00시 05분(한국시간)에 자동 삭제됩니다.";foot.style.cssText="display:block;color:#aaa;line-height:1.6;margin-top:16px";
+  card.append(title,intro,dateLine,form,status,summary,rosterTitle,roster,foot);area.append(card);
+  async function loadBreakfast(showError=true){
+   try{
+    const result=await clubRequest("list","breakfast");
+    dateLine.textContent="📅 "+result.event_date+" 참석 현황";
+    count.textContent=(result.count||0)+"명";
+    roster.replaceChildren();
+    if(!result.rows.length){const empty=document.createElement("p");empty.textContent="아직 등록된 참석자가 없습니다.";empty.style.color="#aaa";roster.append(empty);}
+    (result.rows||[]).forEach((row,index)=>{const item=document.createElement("div");item.style.cssText="padding:12px 10px;border:1px solid #65552f;border-radius:8px;background:#202126;color:#fff;text-align:center;font-weight:600";item.textContent=(index+1)+". "+row.name;roster.append(item);});
+    if(showError&&status.dataset.kind!=="success")status.textContent="실시간으로 참석 현황을 확인하고 있습니다.";
+   }catch(e){if(showError)status.textContent="참석 현황 조회 실패: "+e.message;}
+  }
+  joinButton.onclick=async()=>{
+   const name=nameInput.value.trim();
+   if(!name){status.textContent="본인 이름을 입력해 주세요.";nameInput.focus();return;}
+   joinButton.disabled=true;joinButton.textContent="등록 중...";
+   try{
+    const result=await clubRequest("join","breakfast",{name});
+    status.dataset.kind="success";status.textContent=result.message||"참석 등록이 완료되었습니다.";
+    await loadBreakfast(false);
+   }catch(e){status.dataset.kind="error";status.textContent=e.message;await loadBreakfast(false);}
+   finally{joinButton.disabled=false;joinButton.textContent="참석 등록";}
+  };
+  nameInput.addEventListener("keydown",e=>{if(e.key==="Enter")joinButton.click();});
+  await loadBreakfast();
+  breakfastRefreshTimer=setInterval(()=>loadBreakfast(false),3000);
+  return;
+ }
  if(name==="자료실"){
   const resourceArea=document.getElementById("menuArea");resourceArea.replaceChildren();
   const title=document.createElement("h2");title.textContent="자료실";resourceArea.append(title);
