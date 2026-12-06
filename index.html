@@ -325,8 +325,10 @@ async function menu(name){
  if(section==="attendance"&&admin){
   const form=document.createElement("div");form.className="card";const heading=document.createElement("h3");heading.textContent="행사별 전체 회원 출석부";form.append(heading);
   const eventWrap=document.createElement("div");eventWrap.style.display="grid";eventWrap.style.gridTemplateColumns="repeat(auto-fit,minmax(180px,1fr))";eventWrap.style.gap="10px";
-  const date=document.createElement("input");date.type="date";date.value=new Date().toISOString().slice(0,10);date.setAttribute("aria-label","출석 날짜");
-  const event=document.createElement("input");event.placeholder="행사명 (예: 정기모임 / 친선경기)";event.setAttribute("aria-label","행사명");
+  const date=document.createElement("input");date.type="date";date.value=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());date.setAttribute("aria-label","출석 날짜");
+  const event=document.createElement("input");event.placeholder="행사명 (미입력 시 날짜 + 운동 자동 저장)";event.setAttribute("aria-label","행사명");
+  const defaultEventTitle=()=>{const parts=date.value.split("-");return parts.length===3?(Number(parts[1])+"월 "+Number(parts[2])+"일 운동"):"운동";};
+  date.addEventListener("change",()=>{if(!event.value.trim()||/^\\d+월 \\d+일 운동$/.test(event.value.trim()))event.value="";});
   eventWrap.append(date,event);form.append(eventWrap);
   const toolbar=document.createElement("div");toolbar.style.display="flex";toolbar.style.flexWrap="wrap";toolbar.style.alignItems="center";toolbar.style.gap="10px";toolbar.style.margin="12px 0";
   const search=document.createElement("input");search.placeholder="회원 이름, 졸업기수·회원번호·직책 검색";search.style.flex="1";search.style.minWidth="180px";
@@ -380,13 +382,18 @@ async function menu(name){
   [date,event].forEach(el=>el.addEventListener("change",()=>{drafts.clear();renderRoster();}));
   renderRoster();
   save.onclick=async()=>{
-   if(!date.value||!event.value.trim()){status.textContent="출석 날짜와 행사명을 입력해 주세요.";return;}
+   if(!date.value){status.textContent="출석 날짜를 선택해 주세요.";return;}
+   const eventTitle=event.value.trim()||defaultEventTitle();
+   event.value=eventTitle;
    const records=members.map(m=>{const d=currentFor(m);return {member_no:m.member_no,att_status:["참석","지각","불참","공결"].includes(d.status)?d.status:"불참",note:d.note||""};});
+   save.disabled=true;save.textContent="⏳ 저장 중...";status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.cssText="color:#f0cf68;font-weight:bold;padding:10px 12px;background:#302918;border:1px solid #806b35;border-radius:8px";
+   status.textContent="출석 정보를 서버에 저장하고 있습니다. 창을 닫거나 새로고침하지 마세요.";
    try{
-    const result=await clubRequest("bulk_save","attendance",{event_date:date.value,event_title:event.value.trim(),records});
-    status.textContent=result.message+" (신규 "+result.inserted+"명 · 수정 "+result.updated+"명)";
+    const result=await clubRequest("bulk_save","attendance",{event_date:date.value,event_title:eventTitle,records});
+    status.textContent="✅ 저장 완료! "+result.message+" (신규 "+result.inserted+"명 · 수정 "+result.updated+"명)";
     const saved=await clubRequest("list","attendance");existing=saved.rows;drafts.clear();renderRoster();await loadRows();
-   }catch(e){status.textContent=e.message;}
+   }catch(e){status.textContent="❌ 저장 실패: "+e.message+" · 입력한 체크 내용은 화면에 남아 있습니다. 다시 저장해 주세요.";}
+   finally{save.disabled=false;save.textContent="전체 "+members.length+"명 출석 저장";}
   };
   form.append(save);
   area.append(form);
