@@ -131,7 +131,7 @@ function showHome(member){
  document.getElementById("welcome").textContent=
   member.name+"님 환영합니다. ("+member.role+")";
  const old=document.getElementById("loginHistoryNav");if(old)old.remove();
- if(String(member.position||"").trim()==="사무국장"){
+ if(String(member.position||"").trim()!==""){
   const b=document.createElement("button");b.id="loginHistoryNav";b.textContent="로그인 기록";b.onclick=()=>showLoginHistory("2h");document.querySelector("#homeBox nav").append(b);
  }
 }
