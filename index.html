@@ -199,7 +199,7 @@ async function menu(name){
   const countLabel=document.createElement("span");countLabel.textContent="현재 아침식사 참석 예정 인원";countLabel.style.color="#ddd";summary.append(count,countLabel);
   const rosterTitle=document.createElement("h3");rosterTitle.textContent="오늘 참석자 명단";rosterTitle.style.color="#e0bd62";
   const roster=document.createElement("div");roster.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px";
-  const foot=document.createElement("small");foot.textContent="※ 명단은 당일에만 표시되며 다음 날 00시 05분(한국시간)에 자동 삭제됩니다.";foot.style.cssText="display:block;color:#aaa;line-height:1.6;margin-top:16px";
+  const foot=document.createElement("small");foot.textContent="※ 참석 등록 후 명단의 ‘참석 취소’ 버튼으로 직접 취소할 수 있습니다. 명단은 다음 날 자동 삭제됩니다.";foot.style.cssText="display:block;color:#aaa;line-height:1.6;margin-top:16px";
   card.append(title,intro,dateLine,form,status,summary,rosterTitle,roster,foot);area.append(card);
   async function loadBreakfast(showError=true){
    try{
@@ -208,7 +208,7 @@ async function menu(name){
     count.textContent=(result.count||0)+"명";
     roster.replaceChildren();
     if(!result.rows.length){const empty=document.createElement("p");empty.textContent="아직 등록된 참석자가 없습니다.";empty.style.color="#aaa";roster.append(empty);}
-    (result.rows||[]).forEach((row,index)=>{const item=document.createElement("div");item.style.cssText="padding:12px 10px;border:1px solid #65552f;border-radius:8px;background:#202126;color:#fff;text-align:center;font-weight:600";item.textContent=(index+1)+". "+row.name;roster.append(item);});
+    (result.rows||[]).forEach((row,index)=>{const item=document.createElement("div");item.style.cssText="padding:12px 10px;border:1px solid #65552f;border-radius:8px;background:#202126;color:#fff;text-align:center;font-weight:600";const label=document.createElement("div");label.textContent=(index+1)+". "+row.name;item.append(label);if(String(row.member_no)===String(savedMember.member_no)){const cancel=document.createElement("button");cancel.type="button";cancel.textContent="참석 취소";cancel.style.cssText="width:auto;margin:8px 0 0;padding:6px 12px;background:#704343;color:#fff;font-size:13px";cancel.onclick=async()=>{if(!confirm("오늘 아침식사 참석 등록을 취소할까요?"))return;cancel.disabled=true;cancel.textContent="취소 중...";try{const result=await clubRequest("cancel","breakfast");status.dataset.kind="success";status.textContent=result.message||"참석 등록을 취소했습니다.";await loadBreakfast(false);}catch(e){status.dataset.kind="error";status.textContent=e.message;await loadBreakfast(false);}finally{cancel.disabled=false;cancel.textContent="참석 취소";}};item.append(cancel);}roster.append(item);});
     if(showError&&status.dataset.kind!=="success")status.textContent="실시간으로 참석 현황을 확인하고 있습니다.";
    }catch(e){if(showError)status.textContent="참석 현황 조회 실패: "+e.message;}
   }
