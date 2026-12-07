@@ -536,7 +536,8 @@ async function menu(name){
     const stop=()=>{drawing=false;};c.addEventListener("pointerup",stop);c.addEventListener("pointercancel",stop);}
     function clearSign(i){const c=document.getElementById("sign"+i);c.getContext("2d").clearRect(0,0,c.width,c.height);signed[i]=false;}
     [0,1,2].forEach(setupSign);
-    <\/script></body></html>`);
+    <\/script><script src="ai-assistant.js?v=20261208"></script>
+</body></html>`);
     win.document.close();
    };
   start.addEventListener("change",renderPeriod);end.addEventListener("change",renderPeriod);renderPeriod();
