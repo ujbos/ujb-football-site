@@ -89,7 +89,24 @@ async function answer(q){
   const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
   const totalMembers=roster.filter(m=>m.status==="활동").length,presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
   if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!x.m.position).sort((a,b)=>b.n-a.n).slice(0,10);return year+"년 출석 상위 회원(운영진 제외)\\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\\n")||"집계할 기록이 없습니다.");}
-  return year+"년 출석 자료 조회 결과\\n전체 활동회원: "+totalMembers+"명\\n참석 기록이 있는 회원: "+presentMembers+"명\\n행사별 참석 기록: "+countRows.length+"건\\n\\n※ 개인별 횟수를 확인하려면 회원 이름 또는 '내 출석횟수'라고 질문해 주세요.";
+  const activeRoster=roster.filter(m=>m.status==="활동");
+  const detailed=activeRoster.map(m=>{
+   const key=String(m.member_no||"");
+   const count=countRows.filter(r=>(key&&String(r.member_no||"")===key)||(!key&&String(r.name||"")===String(m.name||""))).length;
+   return {name:m.name||"이름 미기재",count,officer:!!m.position};
+  });
+  const top=detailed.filter(x=>!x.officer&&x.count>0).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"ko")).slice(0,10);
+  const zero=detailed.filter(x=>x.count===0).map(x=>x.name);
+  const rankingText=top.length?top.map((x,i)=>(i+1)+". "+x.name+" — "+x.count+"회").join("\\n"):"집계된 출석 기록이 없습니다.";
+  const zeroText=zero.length?zero.join(", "):"없음";
+  return year+"년 출석 현황\\n"+
+   "━━━━━━━━━━━━━━\\n"+
+   "전체 활동회원: "+totalMembers+"명\\n"+
+   "참석 기록이 있는 회원: "+presentMembers+"명\\n"+
+   "출석 0회 회원: "+zero.length+"명\\n"+
+   "행사별 참석 기록: "+countRows.length+"건\\n\\n"+
+   "🏆 출석 상위 10명 (운영진 제외)\\n"+rankingText+"\\n\\n"+
+   "📌 출석 0회 회원\\n"+zeroText;
  }
  if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
   const result=await getRows("finance"),allRows=Array.isArray(result.rows)?result.rows:[],snapshot=Array.isArray(result.snapshots)?result.snapshots[0]:null;
