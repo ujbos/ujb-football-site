@@ -79,21 +79,39 @@ async function answer(q){
  if(/출석|참석률|참석횟수/.test(question)){
   const [ar,roster]=await Promise.all([getRows("attendance"),getRoster()]);
   const allTime=/전체\s*기간|누적|역대|지금까지/.test(question);
-  const rows=allTime?ar.rows:periodFilter(ar.rows,"event_date",/올해|금년|연간|20\d{2}년/.test(question)?question+" "+year+"년":question+" "+year+"년");
+  const monthScope=/이번\s*달|이달|금월|월간/.test(question);
+  const annualScope=!allTime&&!monthScope;
+  const rows=allTime?ar.rows:periodFilter(ar.rows,"event_date",monthScope?question:question+" "+year+"년");
+  const countRows=rows.filter(r=>String(r.att_status||r.status||"").trim()==="참석");
+  const activeRoster=roster.filter(m=>m.status==="활동");
+  const annualValue=m=>Number.isFinite(Number(m.annual_attendance_count))?Number(m.annual_attendance_count):null;
+  const hasPosition=m=>{const p=String(m.position||"").trim(),c=String(m.category||"").trim();return !!p||(!!c&&!["정회원","명예회원"].includes(c));};
   let target=findNames(compact,roster)[0]||null;
   const selfAsked=/(내|나의?|저의?|제가|제)(출석|참석|횟수)/.test(question.replace(/\s/g,""));
   if(!target&&selfAsked){const current=member();target=roster.find(m=>(current.member_no&&String(m.member_no)===String(current.member_no))||(current.name&&String(m.name)===String(current.name)))||null;if(!target&&current.name)target={...current};}
-  const countRows=rows.filter(r=>String(r.att_status||r.status||"").trim()==="참석");
-  const activeRoster=roster.filter(m=>m.status==="활동");
-  if(target){const count=countRows.filter(r=>(target.member_no&&String(r.member_no)===String(target.member_no))||(!target.member_no&&r.name===target.name)).length;return target.name+" 회원의 "+(allTime?"누적":year+"년")+" 출석횟수: "+count+"회\n행사별 기록에서 참석으로 저장된 자료를 직접 집계했습니다.";}
+  if(target){
+   const stored=annualScope?annualValue(target):null;
+   const count=stored!==null?stored:countRows.filter(r=>(target.member_no&&String(r.member_no)===String(target.member_no))||(!target.member_no&&r.name===target.name)).length;
+   const basis=stored!==null?"회원정보에 저장된 "+year+"년 누적 출석횟수 기준":"현재 조회 가능한 행사별 참석 기록 기준";
+   return target.name+" 회원의 "+(allTime?"누적":monthScope?year+"년 "+month+"월":year+"년")+" 출석횟수: "+count+"회\n집계 기준: "+basis;
+  }
+  if(annualScope){
+   const counted=activeRoster.filter(m=>annualValue(m)!==null);
+   const ranking=counted.filter(m=>!hasPosition(m)).sort((a,b)=>annualValue(b)-annualValue(a)||String(a.name||"").localeCompare(String(b.name||""),"ko")).slice(0,10);
+   const zero=counted.filter(m=>annualValue(m)===0).map(m=>m.name);
+   const eventDates=[...new Set(countRows.map(r=>String(r.event_date||"").slice(0,10)).filter(Boolean))].sort();
+   const sum=counted.reduce((n,m)=>n+annualValue(m),0);
+   return year+"년 출석 현황\n━━━━━━━━━━━━━━\n전체 활동회원: "+activeRoster.length+"명\n연간 출석횟수 등록 회원: "+counted.length+"명\n회원별 연간 출석 합계: "+sum+"회\n출석 0회 회원: "+zero.length+"명\n\n🏆 출석 상위 10명 (운영진 제외)\n"+(ranking.map((m,i)=>(i+1)+". "+m.name+" — "+annualValue(m)+"회").join("\n")||"집계할 회원 자료가 없습니다.")+"\n\n📌 출석 0회 회원\n"+(zero.join(", ")||"없음")+"\n\n참고: 행사별 상세 기록은 "+eventDates.length+"회 행사, 참석 처리 "+countRows.length+"건입니다. 연간 개인별 횟수는 회원정보의 "+year+"년 누적 출석횟수를 사용했습니다.";
+  }
   const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
   const presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
-  if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!x.m.position).sort((x,y)=>y.n-x.n).slice(0,10);return year+"년 출석 상위 회원(운영진 제외)\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\n")||"집계할 기록이 없습니다.");}
-  const detail=activeRoster.map(m=>({name:m.name||"이름 미기재",count:countRows.filter(r=>(m.member_no&&String(r.member_no)===String(m.member_no))||(!m.member_no&&String(r.name||"")===String(m.name||""))).length,officer:!!m.position}));
+  if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!hasPosition(x.m)).sort((x,y)=>y.n-x.n).slice(0,10);return (monthScope?year+"년 "+month+"월": "전체 기간")+" 행사별 출석 상위 회원(운영진 제외)\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\n")||"집계할 기록이 없습니다.");}
+  const detail=activeRoster.map(m=>({name:m.name||"이름 미기재",count:countRows.filter(r=>(m.member_no&&String(r.member_no)===String(m.member_no))||(!m.member_no&&String(r.name||"")===String(m.name||""))).length,officer:hasPosition(m)}));
   const top=detail.filter(x=>!x.officer&&x.count>0).sort((x,y)=>y.count-x.count||x.name.localeCompare(y.name,"ko")).slice(0,10),zero=detail.filter(x=>x.count===0).map(x=>x.name);
-  return (allTime?"전체 기간":year+"년")+" 출석 현황\n━━━━━━━━━━━━━━\n전체 활동회원: "+activeRoster.length+"명\n참석 기록이 있는 회원: "+presentMembers+"명\n출석 0회 회원: "+zero.length+"명\n행사별 참석 기록: "+countRows.length+"건\n\n🏆 출석 상위 10명 (운영진 제외)\n"+(top.map((x,i)=>(i+1)+". "+x.name+" — "+x.count+"회").join("\n")||"집계할 출석 기록이 없습니다.")+"\n\n📌 출석 0회 회원\n"+(zero.join(", ")||"없음");
+  const eventDates=[...new Set(countRows.map(r=>String(r.event_date||"").slice(0,10)).filter(Boolean))];
+  return (allTime?"조회 가능한 전체 기간":year+"년 "+month+"월")+" 행사별 출석 현황\n━━━━━━━━━━━━━━\n전체 활동회원: "+activeRoster.length+"명\n참석 기록이 있는 회원: "+presentMembers+"명\n출석 0회 회원: "+zero.length+"명\n행사 횟수: "+eventDates.length+"회\n행사별 참석 처리: "+countRows.length+"건\n\n🏆 출석 상위 10명 (운영진 제외)\n"+(top.map((x,i)=>(i+1)+". "+x.name+" — "+x.count+"회").join("\n")||"집계할 출석 기록이 없습니다.")+"\n\n📌 출석 0회 회원\n"+(zero.join(", ")||"없음")+"\n\n※ 이 집계는 현재 데이터베이스에 등록된 행사별 기록만 계산합니다.";
  }
- if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
+if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
   const result=await getRows("finance"),allRows=result.rows,snapshot=(Array.isArray(result.snapshots)?result.snapshots:[])[0]||null;
   const periodRows=periodFilter(allRows,"tx_date",question);
   const sum=(arr,type)=>arr.filter(r=>String(r.tx_type||"").trim()===type).reduce((n,r)=>n+(Number(r.amount)||0),0);
