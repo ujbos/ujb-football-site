@@ -67,13 +67,32 @@ async function answer(q){
   return "회비 자료 조회 결과입니다.\n조회 건수: "+filtered.length+"건\n완납: "+paid.length+"건\n미납: "+unpaid.length+"건\n\n※ 기간 표기와 납부 상태는 홈페이지에 저장된 자료 기준입니다.";
  }
  if(/출석|참석률|참석횟수/.test(question)){
-  const [ar,roster]=await Promise.all([getRows("attendance"),getRoster()]);let rows=periodFilter(Array.isArray(ar.rows)?ar.rows:[],"event_date",question);
-  const names=findNames(compact,roster),target=names[0],countRows=rows.filter(r=>String(r.att_status||r.status||"참석")==="참석");
-  if(target){const saved=Number(target.annual_attendance_count),count=countRows.filter(r=>String(r.member_no)===String(target.member_no)||r.name===target.name).length,useSaved=/올해|금년|연간|2026년/.test(question)&&Number.isFinite(saved)&&saved>0?saved:count;return target.name+" 회원의 "+year+"년 출석횟수: "+useSaved+"회\n"+(useSaved===count?"현재 출석 기록을 기준으로 계산했습니다.":"회원관리의 연간 출석횟수 저장값을 기준으로 표시했습니다.");}
+  const [ar,roster]=await Promise.all([getRows("attendance"),getRoster()]);
+  const allRows=Array.isArray(ar.rows)?ar.rows:[];
+  const allTime=/전체s*기간|누적|역대|지금까지/.test(question);
+  const periodQuestion=/올해|금년|연간|2026년/.test(question)||!allTime?question+" 올해":question;
+  const rows=periodFilter(allRows,"event_date",periodQuestion);
+  const compactQuestion=compact.replace(/(출석|참석|횟수|몇회|몇번|알려줘|알려주세요|확인해줘|확인해주세요|조회|회원|올해|금년|연간|2026년|내|나의|저의|제가|제)/g,"");
+  let target=findNames(compact,roster)[0]||null;
+  const selfAsked=/(^|)(내|나의|저의|제가|제)(출석|참석|횟수)|\\b나\\b/.test(question.replace(/\\s/g,""));
+  if(!target&&selfAsked){
+   const current=member();
+   target=roster.find(m=>(current.member_no&&String(m.member_no)===String(current.member_no))||(current.name&&String(m.name)===String(current.name)))||null;
+   if(!target&&current.name)target={...current};
+  }
+  const countRows=rows.filter(r=>String(r.att_status||r.status||"참석")==="참석");
+  if(target){
+   const saved=Number(target.annual_attendance_count);
+   const hasSaved=target.annual_attendance_count!==null&&target.annual_attendance_count!==undefined&&String(target.annual_attendance_count)!=="";
+   const count=countRows.filter(r=>(target.member_no&&String(r.member_no)===String(target.member_no))||(!target.member_no&&r.name===target.name)).length;
+   const useSaved=!allTime&&hasSaved&&Number.isFinite(saved)?saved:count;
+   const label=allTime?"누적":year+"년";
+   return target.name+" 회원의 "+label+" 출석횟수: "+useSaved+"회\\n"+(useSaved===saved&&hasSaved&&!allTime?"회원정보에 저장된 연간 출석횟수를 기준으로 표시했습니다.":"출석 기록을 기준으로 계산했습니다.");
+  }
   const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
   const totalMembers=roster.filter(m=>m.status==="활동").length,presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
-  if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!x.m.position).sort((a,b)=>b.n-a.n).slice(0,10);return year+"년 출석 상위 회원(운영진 제외)\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\n")||"집계할 기록이 없습니다.");}
-  return year+"년 출석 자료 조회 결과\n전체 활동회원: "+totalMembers+"명\n참석 기록이 있는 회원: "+presentMembers+"명\n행사별 참석 기록: "+countRows.length+"건\n\n※ 행사별 상세 내역은 출석 관리 메뉴에서 확인할 수 있습니다.";
+  if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!x.m.position).sort((a,b)=>b.n-a.n).slice(0,10);return year+"년 출석 상위 회원(운영진 제외)\\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\\n")||"집계할 기록이 없습니다.");}
+  return year+"년 출석 자료 조회 결과\\n전체 활동회원: "+totalMembers+"명\\n참석 기록이 있는 회원: "+presentMembers+"명\\n행사별 참석 기록: "+countRows.length+"건\\n\\n※ 개인별 횟수를 확인하려면 회원 이름 또는 '내 출석횟수'라고 질문해 주세요.";
  }
  if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
   const result=await getRows("finance"),allRows=Array.isArray(result.rows)?result.rows:[],snapshot=Array.isArray(result.snapshots)?result.snapshots[0]:null;
