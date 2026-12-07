@@ -82,12 +82,9 @@ async function answer(q){
   }
   const countRows=rows.filter(r=>String(r.att_status||r.status||"참석")==="참석");
   if(target){
-   const saved=Number(target.annual_attendance_count);
-   const hasSaved=target.annual_attendance_count!==null&&target.annual_attendance_count!==undefined&&String(target.annual_attendance_count)!=="";
    const count=countRows.filter(r=>(target.member_no&&String(r.member_no)===String(target.member_no))||(!target.member_no&&r.name===target.name)).length;
-   const useSaved=!allTime&&hasSaved&&Number.isFinite(saved)?saved:count;
    const label=allTime?"누적":year+"년";
-   return target.name+" 회원의 "+label+" 출석횟수: "+useSaved+"회\\n"+(useSaved===saved&&hasSaved&&!allTime?"회원정보에 저장된 연간 출석횟수를 기준으로 표시했습니다.":"출석 기록을 기준으로 계산했습니다.");
+   return target.name+" 회원의 "+label+" 출석횟수: "+count+"회\\n행사별 출석 기록에서 참석 상태를 직접 집계했습니다.";
   }
   const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
   const totalMembers=roster.filter(m=>m.status==="활동").length,presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
