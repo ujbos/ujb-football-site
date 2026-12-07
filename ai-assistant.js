@@ -53,6 +53,13 @@ async function answer(q){
  const wantsHowto=/어떻게|방법|어디서|어디에|사용법|수정|등록|삭제|다운로드|올리려|바꾸려/.test(question);
  let label=/회비/.test(question)?"회비 관리":/재정|수입|지출/.test(question)?"재정 관리":/출석/.test(question)?"출석 관리":/회원/.test(question)?"회원 관리":/일정|경기/.test(question)?"일정 및 경기":/공지/.test(question)?"공지사항":/사진/.test(question)?"사진첩":/자료|회칙/.test(question)?"자료실":"";
  if(wantsHowto&&label&&howto[label]){navigate(label);return howto[label]+"\n\n해당 메뉴를 열었습니다. 화면에 표시된 버튼을 따라 진행하세요. 실제 저장·수정은 기존 권한에 따라 처리됩니다.";}
+ if(/전화번호|연락처|휴대폰|핸드폰|폰번호/.test(question)){
+  const rows=await getRoster(),found=findNames(compact,rows),target=found[0];
+  if(!target)return "전화번호를 조회할 회원의 이름을 질문에 함께 입력해 주세요. 예: 김도형 전화번호 알려줘.";
+  const phone=String(target.phone||"").trim();
+  if(!phone)return target.name+" 회원의 전화번호가 홈페이지 회원정보에 등록되어 있지 않습니다.";
+  return target.name+" 회원 전화번호: "+phone+"\n\n로그인한 활동 회원에게 제공되는 회원 연락처입니다.";
+ }
  if(/회비|납부|미납|완납/.test(question)){
   const result=await getRows("dues"),rows=Array.isArray(result.rows)?result.rows:[],filtered=periodFilter(rows,"target_period",question),duesMembers=Array.isArray(result.duesMembers)?result.duesMembers:[],roster=duesMembers.length?duesMembers:await getRoster(),byNo=new Map(roster.map(m=>[String(m.member_no),m]));
   const unpaid=filtered.filter(r=>/미납/.test(String(r.pay_status||r.status||""))),paid=filtered.filter(r=>/완납|납부|완료/.test(String(r.pay_status||r.status||"")));
