@@ -1,112 +1,94 @@
 (() => {
-  "use strict";
-  const CHATGPT_URL = "https://chatgpt.com/";
-  const CLAUDE_URL = "https://claude.ai/new";
-  const style = document.createElement("style");
-  style.textContent = `
-    #ujbAiFab{position:fixed;right:18px;bottom:20px;z-index:900;background:#d7b65c;color:#171717;border:2px solid #f1d98e;border-radius:999px;padding:13px 18px;font-weight:800;box-shadow:0 5px 20px #0008;display:none}
-    #ujbAiOverlay{position:fixed;inset:0;z-index:1100;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}
-    #ujbAiPanel{width:min(560px,100%);max-height:90vh;overflow:auto;background:#202126;border:1px solid #c6a34a;border-radius:16px;padding:20px;color:#fff;box-shadow:0 12px 40px #0009}
-    #ujbAiPanel h2{margin:0 0 8px;color:#e0bd62}
-    #ujbAiPanel p{color:#c9c9c9;line-height:1.55}
-    #ujbAiPanel label{display:block;margin:13px 0 6px;color:#f0d47c;font-weight:700}
-    #ujbAiPanel select,#ujbAiPanel textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #777;background:#111;color:#fff;font:inherit}
-    #ujbAiPanel textarea{min-height:130px;resize:vertical}
-    #ujbAiPanel .ujbAiActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-    #ujbAiPanel .ujbAiActions button{flex:1;min-width:120px;padding:12px;border-radius:8px;border:0;font-weight:700;background:#c6a34a;color:#171717}
-    #ujbAiPanel .ujbAiActions button.secondary{background:#45464c;color:#fff}
-    #ujbAiStatus{min-height:22px;color:#f3d77f;font-size:13px}
-    @media(max-width:520px){#ujbAiFab{right:12px;bottom:12px;padding:12px 15px}#ujbAiPanel{padding:16px}}
-  `;
-  document.head.append(style);
-
-  const fab = document.createElement("button");
-  fab.id = "ujbAiFab";
-  fab.type = "button";
-  fab.textContent = "✨ AI 비서";
-  fab.setAttribute("aria-label", "개인 AI 비서 열기");
-  document.body.append(fab);
-
-  const overlay = document.createElement("div");
-  overlay.id = "ujbAiOverlay";
-  overlay.innerHTML = `
-    <section id="ujbAiPanel" role="dialog" aria-modal="true" aria-labelledby="ujbAiTitle">
-      <h2 id="ujbAiTitle">✨ 개인 AI 비서</h2>
-      <p>개인이 이용하는 ChatGPT 또는 Claude에 모임 업무 요청문을 전달합니다. AI가 만든 결과는 직접 확인한 뒤 홈페이지에 반영하세요.</p>
-      <label for="ujbAiModule">도움받을 업무</label>
-      <select id="ujbAiModule">
-        <option>전체 홈페이지 사용 안내</option><option>회원 관리</option><option>회비 관리</option><option>재정 관리</option><option>출석 관리</option><option>아침식사 참석</option><option>일정 및 경기</option><option>공지사항</option><option>사진첩</option><option>자료실</option>
-      </select>
-      <label for="ujbAiTask">AI에게 요청할 내용</label>
-      <textarea id="ujbAiTask" placeholder="예: 이번 달 회비 미납자 안내문을 작성해 줘."></textarea>
-      <p style="font-size:12px">개인정보 보호를 위해 PIN, 비밀번호, 인증토큰, 전체 전화번호·계좌번호 등 민감한 정보는 입력하거나 AI에 붙여넣지 마세요. 이 기능은 AI에 요청문을 전달할 뿐, 홈페이지 데이터를 직접 변경하지 않습니다.</p>
-      <div class="ujbAiActions">
-        <button type="button" id="ujbAiChatgpt">ChatGPT 열기</button>
-        <button type="button" id="ujbAiClaude">Claude 열기</button>
-        <button type="button" class="secondary" id="ujbAiCopy">요청문 복사</button>
-        <button type="button" class="secondary" id="ujbAiClose">닫기</button>
-      </div>
-      <div id="ujbAiStatus" role="status" aria-live="polite"></div>
-    </section>`;
-  document.body.append(overlay);
-
-  const task = overlay.querySelector("#ujbAiTask");
-  const moduleSelect = overlay.querySelector("#ujbAiModule");
-  const status = overlay.querySelector("#ujbAiStatus");
-
-  function makePrompt() {
-    const member = (() => { try { return JSON.parse(localStorage.getItem("ujb_member") || "{}"); } catch (_) { return {}; } })();
-    const role = String(member.position || member.role || "회원");
-    const request = task.value.trim();
-    return [
-      "당신은 의정부고등학교 축구동우회 통합관리 홈페이지를 사용하는 회원을 돕는 AI 업무 도우미입니다.",
-      "사용자는 기존 홈페이지를 직접 조작할 수 있으며, 당신은 홈페이지 데이터베이스에 직접 접속하거나 변경할 수 없습니다.",
-      "업무 영역: " + moduleSelect.value,
-      "사용자 권한 표시: " + role + " (실제 권한은 홈페이지가 판단하므로 권한을 우회하는 방법을 제안하지 마세요.)",
-      "요청 사항: " + (request || "이 업무를 어떻게 처리하면 좋을지 안내해 주세요."),
-      "답변은 한국어로, 고령 사용자도 이해하기 쉽게 단계별로 작성하세요.",
-      "회원·재정·출석 정보는 사용자가 제공한 내용만 사용하고 사실을 만들어내지 마세요.",
-      "수정·삭제·금액 변경 등 중요한 작업은 변경 전 확인 문구와 변경 내용을 명확히 제시하세요.",
-      "실제 홈페이지에 적용할 때는 사용자가 내용을 검토하고 직접 입력하도록 안내하세요.",
-      "PIN, 비밀번호, 인증토큰, 전체 전화번호, 계좌번호 등 민감정보를 요구하지 마세요."
-    ].join("\n\n");
-  }
-
-  function openAI(url) {
-    const prompt = makePrompt();
-    if (!task.value.trim()) { status.textContent = "AI에게 요청할 내용을 먼저 입력해 주세요."; task.focus(); return; }
-    // Open synchronously during the user click so mobile browsers do not block the popup.
-    const aiWindow = window.open(url, "_blank");
-    if (aiWindow) aiWindow.opener = null;
-    try {
-      navigator.clipboard.writeText(prompt).then(() => {
-        status.textContent = "요청문을 복사했습니다. 열린 AI 대화창에 붙여넣어 주세요.";
-      }).catch(() => {
-        status.textContent = "AI 창을 열었습니다. 요청문 복사는 '요청문 복사' 버튼을 이용해 주세요.";
-      });
-    } catch (_) {
-      status.textContent = "AI 창을 열었습니다. 요청문 복사는 '요청문 복사' 버튼을 이용해 주세요.";
-    }
-    if (!aiWindow) status.textContent = "팝업이 차단되었습니다. 브라우저에서 팝업을 허용하거나 '요청문 복사'를 이용해 주세요.";
-  }
-  fab.addEventListener("click", () => { overlay.style.display = "flex"; status.textContent = ""; task.focus(); });
-  overlay.querySelector("#ujbAiClose").addEventListener("click", () => { overlay.style.display = "none"; });
-  overlay.addEventListener("click", e => { if (e.target === overlay) overlay.style.display = "none"; });
-  overlay.querySelector("#ujbAiCopy").addEventListener("click", async () => {
-    if (!task.value.trim()) { status.textContent = "AI에게 요청할 내용을 먼저 입력해 주세요."; task.focus(); return; }
-    try { await navigator.clipboard.writeText(makePrompt()); status.textContent = "요청문을 복사했습니다. 원하는 AI 앱에 붙여넣어 주세요."; }
-    catch (_) { task.value = makePrompt(); task.select(); status.textContent = "자동 복사가 제한되어 요청문을 선택했습니다. 복사해 주세요."; }
-  });
-  overlay.querySelector("#ujbAiChatgpt").addEventListener("click", () => openAI(CHATGPT_URL));
-  overlay.querySelector("#ujbAiClaude").addEventListener("click", () => openAI(CLAUDE_URL));
-
-  function syncVisibility() {
-    const home = document.getElementById("homeBox");
-    const loggedIn = !!localStorage.getItem("ujb_token");
-    fab.style.display = loggedIn && home && !home.classList.contains("hidden") ? "block" : "none";
-  }
-  const home = document.getElementById("homeBox");
-  if (home) new MutationObserver(syncVisibility).observe(home, { attributes: true, attributeFilter: ["class"] });
-  window.addEventListener("storage", syncVisibility);
-  syncVisibility();
+"use strict";
+if(document.getElementById("ujbAiFab")) return;
+const style=document.createElement("style");
+style.textContent="#ujbAiFab{position:fixed;right:18px;bottom:20px;z-index:900;background:#d7b65c;color:#171717;border:2px solid #f1d98e;border-radius:999px;padding:13px 18px;font-weight:800;box-shadow:0 5px 20px #0008;display:none}"+
+"#ujbAiOverlay{position:fixed;inset:0;z-index:1100;background:#000b;display:none;align-items:center;justify-content:center;padding:12px}"+
+"#ujbAiPanel{width:min(620px,100%);height:min(760px,92vh);display:flex;flex-direction:column;background:#202126;border:1px solid #c6a34a;border-radius:16px;color:#fff;box-shadow:0 12px 40px #0009;overflow:hidden}"+
+"#ujbAiHead{padding:15px 17px;background:#292a2f;border-bottom:1px solid #66552e}#ujbAiHead h2{margin:0;color:#e0bd62;font-size:19px}#ujbAiHead p{margin:6px 0 0;color:#bbb;font-size:12px;line-height:1.5}"+
+"#ujbAiMessages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.ujbAiMsg{max-width:94%;padding:11px 13px;border-radius:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.ujbAiBot{align-self:flex-start;background:#303137;border:1px solid #555}.ujbAiUser{align-self:flex-end;background:#594a27;color:#fff1c5}"+
+"#ujbAiSuggestions{padding:0 12px 10px;display:flex;gap:7px;overflow-x:auto}#ujbAiSuggestions button{white-space:nowrap;width:auto;margin:0;padding:8px 10px;font-size:12px;background:#343026;border:1px solid #806b35;color:#f3d77f;border-radius:18px}"+
+"#ujbAiForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #555;background:#292a2f}#ujbAiInput{flex:1;min-width:0;min-height:46px;max-height:110px;resize:vertical;padding:11px;border-radius:9px;border:1px solid #777;background:#111;color:#fff;font:inherit}#ujbAiSend{width:auto;min-width:70px;margin:0;padding:10px 14px}"+
+"#ujbAiFoot{padding:0 14px 12px;background:#292a2f;color:#999;font-size:11px;line-height:1.45}#ujbAiClose{float:right;width:auto;margin:0;padding:5px 10px;background:#45464c;color:#fff}@media(max-width:520px){#ujbAiFab{right:12px;bottom:12px;padding:12px 15px}#ujbAiOverlay{padding:0}#ujbAiPanel{height:100dvh;max-height:100dvh;border-radius:0;width:100%}}";
+document.head.append(style);
+const fab=document.createElement("button");fab.id="ujbAiFab";fab.type="button";fab.textContent="🤖 무료 AI 도우미";fab.setAttribute("aria-label","무료 AI 도우미 열기");document.body.append(fab);
+const overlay=document.createElement("div");overlay.id="ujbAiOverlay";
+overlay.innerHTML='<section id="ujbAiPanel" role="dialog" aria-modal="true" aria-labelledby="ujbAiTitle">'+
+'<header id="ujbAiHead"><button id="ujbAiClose" type="button">닫기</button><h2 id="ujbAiTitle">🤖 홈페이지 AI 도우미</h2><p>질문을 입력하면 현재 로그인 권한으로 조회 가능한 홈페이지 자료를 찾아 답변합니다.</p></header>'+
+'<div id="ujbAiMessages" aria-live="polite"></div>'+
+'<div id="ujbAiSuggestions"><button type="button">이번 달 회비 미납자는?</button><button type="button">올해 출석횟수 확인</button><button type="button">이번 달 재정 결산</button><button type="button">회원관리 사용법</button></div>'+
+'<form id="ujbAiForm"><textarea id="ujbAiInput" rows="1" placeholder="예: 김도형 올해 출석횟수 알려줘" aria-label="질문 입력"></textarea><button id="ujbAiSend" type="submit">전송</button></form>'+
+'<div id="ujbAiFoot">무료 기본 기능 · 홈페이지 자료는 조회만 하며 수정·삭제하지 않습니다. 회원 권한은 기존 홈페이지 서버가 확인합니다.</div></section>';
+document.body.append(overlay);
+const messages=overlay.querySelector("#ujbAiMessages"),input=overlay.querySelector("#ujbAiInput"),send=overlay.querySelector("#ujbAiSend"),cache=new Map();
+const now=new Date(),year=now.getFullYear(),month=now.getMonth()+1;
+const member=()=>{try{return JSON.parse(localStorage.getItem("ujb_member")||"{}");}catch(_){return {};}};
+const money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
+const dateText=d=>String(d||"").slice(0,10)||"날짜 미기재";
+const isCurrentMonth=d=>String(d||"").startsWith(year+"-"+String(month).padStart(2,"0"));
+const isCurrentYear=d=>String(d||"").startsWith(String(year));
+const addMsg=(text,who)=>{const el=document.createElement("div");el.className="ujbAiMsg "+(who==="user"?"ujbAiUser":"ujbAiBot");el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;};
+const getRows=async(section)=>{
+ const cached=cache.get(section);if(cached&&Date.now()-cached.at<20000)return cached.value;
+ if(typeof window.clubRequest!=="function")throw new Error("홈페이지 자료 조회 기능이 아직 준비되지 않았습니다. 화면을 새로고침해 주세요.");
+ const result=section==="members"&&member().role!=="관리자"?await window.clubRequest("attendance_dashboard","members"):await window.clubRequest("list",section);
+ const value=result||{};cache.set(section,{at:Date.now(),value});return value;
+};
+const getRoster=async()=>{const result=await getRows("members");return Array.isArray(result.rows)?result.rows:[];};
+const findNames=(q,rows)=>rows.filter(r=>r.name&&q.replace(/\s/g,"").includes(String(r.name).replace(/\s/g,""))).sort((a,b)=>String(b.name).length-String(a.name).length);
+const howto={
+"회원 관리":"상단 메뉴에서 ‘회원 관리’를 누르세요. 회원 검색 후 해당 회원의 상세 항목에서 수정할 수 있는 항목을 확인하세요. 저장 전 이름과 졸업기수를 다시 확인해 주세요.",
+"회비 관리":"상단 메뉴에서 ‘회비 관리’를 누르세요. 대상 연도와 회원별 납부 상태를 확인하세요. 수정 권한이 없는 계정은 조회만 가능합니다.",
+"재정 관리":"상단 메뉴에서 ‘재정 관리’를 누르세요. 수입·지출 목록을 확인하고 기간별 결산 및 다운로드 기능을 이용하세요. 거래 수정·삭제는 허용된 관리자만 가능합니다.",
+"출석 관리":"상단 메뉴에서 ‘출석 관리’를 누르세요. 행사 날짜를 선택해 참석 여부와 행사별 집계를 확인하세요. 출석 기록 변경은 허용된 관리자만 가능합니다.",
+"일정 및 경기":"상단 메뉴에서 ‘일정 및 경기’를 누르면 등록된 일정의 날짜·시간·장소·내용을 확인할 수 있습니다.",
+"공지사항":"상단 메뉴에서 ‘공지사항’을 누르면 등록된 공지와 안내 링크를 확인할 수 있습니다.",
+"사진첩":"상단 메뉴에서 ‘사진첩’을 누르면 사진을 확인할 수 있습니다. 업로드·다운로드 가능 여부는 로그인 권한에 따라 달라질 수 있습니다.",
+"자료실":"상단 메뉴에서 ‘자료실’을 누르면 회칙과 각종 자료를 확인할 수 있습니다."
+};
+function navigate(label){const nav=[...document.querySelectorAll("#homeBox nav button")];const target=nav.find(b=>b.textContent.trim().replace(/\s+/g,"")===label.replace(/\s+/g,""));if(target)target.click();}
+function periodFilter(rows,key,q){let filtered=rows;if(/올해|금년|연간|2026년/.test(q))filtered=filtered.filter(r=>isCurrentYear(r[key])||String(r[key]||"").includes(year+"년"));else if(/이번\s*달|이달|금월|월간/.test(q)){const mm=String(month)+"월",mm2=String(month).padStart(2,"0");filtered=filtered.filter(r=>isCurrentMonth(r[key])||String(r[key]||"").includes(year+"년 "+mm)||String(r[key]||"").includes(year+"년"+mm)||String(r[key]||"").includes(year+"-"+mm2));}return filtered;}
+async function answer(q){
+ const question=q.trim(),compact=question.replace(/\s/g,"");if(!question)return "질문을 입력해 주세요.";
+ const wantsHowto=/어떻게|방법|어디서|어디에|사용법|수정|등록|삭제|다운로드|올리려|바꾸려/.test(question);
+ let label=/회비/.test(question)?"회비 관리":/재정|수입|지출/.test(question)?"재정 관리":/출석/.test(question)?"출석 관리":/회원/.test(question)?"회원 관리":/일정|경기/.test(question)?"일정 및 경기":/공지/.test(question)?"공지사항":/사진/.test(question)?"사진첩":/자료|회칙/.test(question)?"자료실":"";
+ if(wantsHowto&&label&&howto[label]){navigate(label);return howto[label]+"\n\n해당 메뉴를 열었습니다. 화면에 표시된 버튼을 따라 진행하세요. 실제 저장·수정은 기존 권한에 따라 처리됩니다.";}
+ if(/회비|납부|미납|완납/.test(question)){
+  const result=await getRows("dues"),rows=Array.isArray(result.rows)?result.rows:[],filtered=periodFilter(rows,"target_period",question),duesMembers=Array.isArray(result.duesMembers)?result.duesMembers:[],roster=duesMembers.length?duesMembers:await getRoster(),byNo=new Map(roster.map(m=>[String(m.member_no),m]));
+  const unpaid=filtered.filter(r=>/미납/.test(String(r.pay_status||r.status||""))),paid=filtered.filter(r=>/완납|납부|완료/.test(String(r.pay_status||r.status||"")));
+  if(/미납자|미납\s*회원|누구/.test(question)&&unpaid.length){const names=unpaid.map(r=>r.name||byNo.get(String(r.member_no))?.name||"이름 확인 필요").filter((v,i,a)=>a.indexOf(v)===i);return "조회 기준: "+(/이번\s*달|이달|금월/.test(question)?"이번 달":/올해|2026년/.test(question)?"올해":"조회된 전체 기간")+"\n미납 "+unpaid.length+"건\n"+names.slice(0,40).join(", ")+(names.length>40?" 외 "+(names.length-40)+"명":"");}
+  return "회비 자료 조회 결과입니다.\n조회 건수: "+filtered.length+"건\n완납: "+paid.length+"건\n미납: "+unpaid.length+"건\n\n※ 기간 표기와 납부 상태는 홈페이지에 저장된 자료 기준입니다.";
+ }
+ if(/출석|참석률|참석횟수/.test(question)){
+  const [ar,roster]=await Promise.all([getRows("attendance"),getRoster()]);let rows=periodFilter(Array.isArray(ar.rows)?ar.rows:[],"event_date",question);
+  const names=findNames(compact,roster),target=names[0],countRows=rows.filter(r=>String(r.att_status||r.status||"참석")==="참석");
+  if(target){const saved=Number(target.annual_attendance_count),count=countRows.filter(r=>String(r.member_no)===String(target.member_no)||r.name===target.name).length,useSaved=/올해|금년|연간|2026년/.test(question)&&Number.isFinite(saved)&&saved>0?saved:count;return target.name+" 회원의 "+year+"년 출석횟수: "+useSaved+"회\n"+(useSaved===count?"현재 출석 기록을 기준으로 계산했습니다.":"회원관리의 연간 출석횟수 저장값을 기준으로 표시했습니다.");}
+  const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
+  const totalMembers=roster.filter(m=>m.status==="활동").length,presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
+  if(/순위|많이|상위|랭킹/.test(question)){const byNo=new Map(roster.map(m=>[String(m.member_no),m]));const ranking=[...counts.entries()].map(([id,n])=>({n,m:byNo.get(id)})).filter(x=>x.m&&!x.m.position).sort((a,b)=>b.n-a.n).slice(0,10);return year+"년 출석 상위 회원(운영진 제외)\n"+(ranking.map((x,i)=>(i+1)+"위 "+x.m.name+" · "+x.n+"회").join("\n")||"집계할 기록이 없습니다.");}
+  return year+"년 출석 자료 조회 결과\n전체 활동회원: "+totalMembers+"명\n참석 기록이 있는 회원: "+presentMembers+"명\n행사별 참석 기록: "+countRows.length+"건\n\n※ 행사별 상세 내역은 출석 관리 메뉴에서 확인할 수 있습니다.";
+ }
+ if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
+  const result=await getRows("finance");let rows=periodFilter(Array.isArray(result.rows)?result.rows:[],"tx_date",question);
+  const income=rows.filter(r=>r.tx_type==="수입").reduce((n,r)=>n+Number(r.amount||0),0),expense=rows.filter(r=>r.tx_type==="지출").reduce((n,r)=>n+Number(r.amount||0),0);
+  return "재정 조회 결과 ("+(/이번\s*달|이달|금월/.test(question)?"이번 달":/올해|2026년/.test(question)?"올해":"전체 조회 기간")+")\n수입: "+money(income)+"\n지출: "+money(expense)+"\n순수지: "+money(income-expense)+"\n거래: "+rows.length+"건\n\n※ 저장된 거래자료 기준이며 공식 결산은 재정관리의 기간별 결산을 확인해 주세요.";
+ }
+ if(/회원|회원수|몇\s*명|누구/.test(question)){
+  const rows=await getRoster(),active=rows.filter(r=>r.status==="활동"),found=findNames(compact,rows);
+  if(found.length){const m=found[0],grad=String(m.note||"").match(/(\d+)\s*회/);return "회원 정보 조회 결과\n이름: "+m.name+"\n졸업기수: "+(grad?grad[1]+"회":"미기재")+"\n회원등급: "+(m.category||"미기재")+"\n직책: "+(m.position||"없음")+"\n팀: "+(m.team||"미배정")+"\n상태: "+(m.status||"미기재")+"\n\n개인 전화번호 등 민감정보는 AI 답변에 표시하지 않습니다.";}
+  return "회원 자료 조회 결과\n활동 회원: "+active.length+"명\n전체 조회 가능 회원: "+rows.length+"명\n\n특정 회원을 찾으려면 이름을 질문에 함께 입력해 주세요.";
+ }
+ if(/일정|경기|행사/.test(question)){const result=await getRows("schedules"),rows=(result.rows||[]).slice().sort((a,b)=>String(a.event_date||"").localeCompare(String(b.event_date||"")));return "등록된 일정 "+rows.length+"건\n"+rows.slice(0,8).map(r=>"• "+dateText(r.event_date)+" "+(r.title||r.event_title||"일정")+" "+(r.start_time||"")+" "+(r.location||"")).join("\n");}
+ if(/공지/.test(question)){const result=await getRows("notices"),rows=(result.rows||[]).slice().sort((a,b)=>String(b.created_at||b.notice_date||"").localeCompare(String(a.created_at||a.notice_date||"")));return "공지사항 "+rows.length+"건\n"+rows.slice(0,5).map(r=>"• "+(r.title||"제목 없음")+"\n"+String(r.content||"").slice(0,130)).join("\n\n");}
+ return "현재 무료 도우미는 홈페이지 자료 조회와 통계, 메뉴 사용 안내를 지원합니다.\n\n이런 질문을 해보세요.\n• 이번 달 회비 미납자는?\n• 김도형 올해 출석횟수는?\n• 올해 출석 상위 회원은?\n• 이번 달 재정 결산을 알려줘.\n• 회원관리 사용법을 알려줘.\n\n자유로운 문서 작성과 복잡한 분석을 위한 외부 생성형 AI 연결은 별도 선택 기능으로 준비할 수 있습니다.";
+}
+async function submitQuestion(q){const question=q.trim();if(!question)return;addMsg(question,"user");input.value="";send.disabled=true;send.textContent="조회 중...";const loading=document.createElement("div");loading.className="ujbAiMsg ujbAiBot";loading.textContent="홈페이지 자료를 확인하고 있습니다…";messages.append(loading);try{loading.textContent=await answer(question);}catch(e){loading.textContent="자료를 확인하지 못했습니다.\n"+(e&&e.message?e.message:"잠시 후 다시 시도해 주세요.")+"\n\n해당 메뉴에 직접 들어가 자료가 정상적으로 보이는지도 확인해 주세요.";}finally{send.disabled=false;send.textContent="전송";messages.scrollTop=messages.scrollHeight;input.focus();}}
+overlay.querySelector("#ujbAiForm").addEventListener("submit",e=>{e.preventDefault();submitQuestion(input.value);});
+overlay.querySelector("#ujbAiClose").addEventListener("click",()=>overlay.style.display="none");
+overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.style.display="none";});
+overlay.querySelectorAll("#ujbAiSuggestions button").forEach(b=>b.addEventListener("click",()=>submitQuestion(b.textContent)));
+fab.addEventListener("click",()=>{overlay.style.display="flex";if(!messages.children.length)addMsg("안녕하세요. 홈페이지 자료를 조회하고 메뉴 사용법을 안내하는 무료 도우미입니다.\n\n질문을 입력하거나 아래 예시를 눌러보세요.","bot");input.focus();});
+function syncVisibility(){const home=document.getElementById("homeBox"),loggedIn=!!localStorage.getItem("ujb_token");fab.style.display=loggedIn&&home&&!home.classList.contains("hidden")?"block":"none";if(!loggedIn)overlay.style.display="none";}
+const home=document.getElementById("homeBox");if(home)new MutationObserver(syncVisibility).observe(home,{attributes:true,attributeFilter:["class"]});
+window.addEventListener("storage",syncVisibility);syncVisibility();
 })();
