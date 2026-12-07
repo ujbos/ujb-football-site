@@ -75,8 +75,19 @@
   function openAI(url) {
     const prompt = makePrompt();
     if (!task.value.trim()) { status.textContent = "AI에게 요청할 내용을 먼저 입력해 주세요."; task.focus(); return; }
-    try { navigator.clipboard.writeText(prompt).then(() => { status.textContent = "요청문을 복사했습니다. 열린 AI 대화창에 붙여넣어 주세요."; window.open(url, "_blank", "noopener"); }).catch(() => { status.textContent = "요청문 복사에 실패했습니다. '요청문 복사'를 먼저 눌러 주세요."; }); }
-    catch (_) { status.textContent = "요청문 복사에 실패했습니다. '요청문 복사'를 먼저 눌러 주세요."; }
+    // Open synchronously during the user click so mobile browsers do not block the popup.
+    const aiWindow = window.open(url, "_blank");
+    if (aiWindow) aiWindow.opener = null;
+    try {
+      navigator.clipboard.writeText(prompt).then(() => {
+        status.textContent = "요청문을 복사했습니다. 열린 AI 대화창에 붙여넣어 주세요.";
+      }).catch(() => {
+        status.textContent = "AI 창을 열었습니다. 요청문 복사는 '요청문 복사' 버튼을 이용해 주세요.";
+      });
+    } catch (_) {
+      status.textContent = "AI 창을 열었습니다. 요청문 복사는 '요청문 복사' 버튼을 이용해 주세요.";
+    }
+    if (!aiWindow) status.textContent = "팝업이 차단되었습니다. 브라우저에서 팝업을 허용하거나 '요청문 복사'를 이용해 주세요.";
   }
   fab.addEventListener("click", () => { overlay.style.display = "flex"; status.textContent = ""; task.focus(); });
   overlay.querySelector("#ujbAiClose").addEventListener("click", () => { overlay.style.display = "none"; });
