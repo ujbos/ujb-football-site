@@ -8,7 +8,7 @@ style.textContent="#ujbAiFab{position:fixed;right:18px;bottom:20px;z-index:900;b
 "#ujbAiHead{padding:15px 17px;background:#292a2f;border-bottom:1px solid #66552e}#ujbAiHead h2{margin:0;color:#e0bd62;font-size:19px}#ujbAiHead p{margin:6px 0 0;color:#bbb;font-size:12px;line-height:1.5}"+
 "#ujbAiMessages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.ujbAiMsg{max-width:94%;padding:11px 13px;border-radius:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.ujbAiBot{align-self:flex-start;background:#303137;border:1px solid #555}.ujbAiUser{align-self:flex-end;background:#594a27;color:#fff1c5}"+
 "#ujbAiSuggestions{padding:0 12px 10px;display:flex;gap:7px;overflow-x:auto}#ujbAiSuggestions button{white-space:nowrap;width:auto;margin:0;padding:8px 10px;font-size:12px;background:#343026;border:1px solid #806b35;color:#f3d77f;border-radius:18px}"+
-"#ujbAiForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #555;background:#292a2f}#ujbAiInput{flex:1;min-width:0;min-height:46px;max-height:110px;resize:vertical;padding:11px;border-radius:9px;border:1px solid #777;background:#111;color:#fff;font:inherit}#ujbAiSend{width:auto;min-width:70px;margin:0;padding:10px 14px}"+
+"#ujbAiForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #555;background:#292a2f;align-items:stretch}#ujbAiInput{flex:1;min-width:0;min-height:46px;max-height:110px;resize:vertical;padding:11px;border-radius:9px;border:1px solid #777;background:#111;color:#fff;font:inherit}#ujbAiSend{width:auto;min-width:70px;margin:0;padding:10px 14px}#ujbAiMic{width:48px;min-width:48px;margin:0;padding:8px;background:#343026;border:1px solid #b99a4b;color:#f3d77f;border-radius:9px;font-size:20px}#ujbAiMic[aria-pressed=true]{background:#8b3030;color:#fff;border-color:#f88}#ujbAiSpeak{display:inline-block;width:auto;margin:8px 0 0;padding:5px 9px;background:#292a2f;color:#f3d77f;border:1px solid #806b35;border-radius:16px;font-size:12px}#ujbAiMic:disabled{opacity:.55}"+
 "#ujbAiFoot{padding:0 14px 12px;background:#292a2f;color:#999;font-size:11px;line-height:1.45}#ujbAiClose{float:right;width:auto;margin:0;padding:5px 10px;background:#45464c;color:#fff}@media(max-width:520px){#ujbAiFab{right:12px;bottom:12px;padding:12px 15px}#ujbAiOverlay{padding:0}#ujbAiPanel{height:100dvh;max-height:100dvh;border-radius:0;width:100%}}";
 document.head.append(style);
 const fab=document.createElement("button");fab.id="ujbAiFab";fab.type="button";fab.textContent="🤖 무료 AI 도우미";fab.setAttribute("aria-label","무료 AI 도우미 열기");document.body.append(fab);
@@ -17,17 +17,23 @@ overlay.innerHTML='<section id="ujbAiPanel" role="dialog" aria-modal="true" aria
 '<header id="ujbAiHead"><button id="ujbAiClose" type="button">닫기</button><h2 id="ujbAiTitle">🤖 홈페이지 AI 도우미</h2><p>질문을 입력하면 현재 로그인 권한으로 조회 가능한 홈페이지 자료를 찾아 답변합니다.</p></header>'+
 '<div id="ujbAiMessages" aria-live="polite"></div>'+
 '<div id="ujbAiSuggestions"><button type="button">이번 달 회비 미납자는?</button><button type="button">올해 출석횟수 확인</button><button type="button">이번 달 재정 결산</button><button type="button">회원관리 사용법</button></div>'+
-'<form id="ujbAiForm"><textarea id="ujbAiInput" rows="1" placeholder="예: 김도형 올해 출석횟수 알려줘" aria-label="질문 입력"></textarea><button id="ujbAiSend" type="submit">전송</button></form>'+
+'<form id="ujbAiForm"><button id="ujbAiMic" type="button" aria-label="음성으로 질문하기" aria-pressed="false" title="음성으로 질문하기">🎤</button><textarea id="ujbAiInput" rows="1" placeholder="예: 김도형 올해 출석횟수 알려줘" aria-label="질문 입력"></textarea><button id="ujbAiSend" type="submit">전송</button></form>'+
 '<div id="ujbAiFoot">무료 기본 기능 · 홈페이지 자료는 조회만 하며 수정·삭제하지 않습니다. 회원 권한은 기존 홈페이지 서버가 확인합니다.</div></section>';
 document.body.append(overlay);
-const messages=overlay.querySelector("#ujbAiMessages"),input=overlay.querySelector("#ujbAiInput"),send=overlay.querySelector("#ujbAiSend"),cache=new Map();
+const messages=overlay.querySelector("#ujbAiMessages"),input=overlay.querySelector("#ujbAiInput"),send=overlay.querySelector("#ujbAiSend"),mic=overlay.querySelector("#ujbAiMic"),cache=new Map();
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,listening=false;
+const stopSpeaking=()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();};
+const speak=(text)=>{if(!("speechSynthesis" in window)){addMsg("이 브라우저에서는 음성 읽기를 지원하지 않습니다.","bot");return;}stopSpeaking();const utterance=new SpeechSynthesisUtterance(String(text||""));utterance.lang="ko-KR";utterance.rate=1;utterance.pitch=1;window.speechSynthesis.speak(utterance);};
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="ko-KR";recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;recognition.onstart=()=>{listening=true;mic.setAttribute("aria-pressed","true");mic.textContent="⏹";mic.title="음성 입력 중지";};recognition.onresult=e=>{let finalText="",interimText="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interimText+=t;}if(finalText)input.value=(input.value+" "+finalText).trim();else if(interimText)input.placeholder="듣는 중: "+interimText;};recognition.onerror=e=>{const errors={"not-allowed":"마이크 권한을 허용해 주세요. 브라우저 사이트 설정에서 마이크를 허용할 수 있습니다.","no-speech":"음성이 감지되지 않았습니다. 마이크 가까이에서 다시 말씀해 주세요.","network":"음성 인식 네트워크 오류입니다. 인터넷 연결을 확인해 주세요.","audio-capture":"마이크를 찾을 수 없습니다. 기기의 마이크 설정을 확인해 주세요."};if(e.error!=="aborted")addMsg(errors[e.error]||("음성 인식 오류: "+e.error),"bot");};recognition.onend=()=>{listening=false;mic.setAttribute("aria-pressed","false");mic.textContent="🎤";mic.title="음성으로 질문하기";input.placeholder="예: 김도형 올해 출석횟수 알려줘";};}
+else{mic.title="이 브라우저는 음성 입력을 지원하지 않습니다.";mic.setAttribute("aria-label","음성 입력 미지원");}
 const now=new Date(),year=now.getFullYear(),month=now.getMonth()+1;
 const member=()=>{try{return JSON.parse(localStorage.getItem("ujb_member")||"{}");}catch(_){return {};}};
 const money=n=>Number(n||0).toLocaleString("ko-KR")+"원";
 const dateText=d=>String(d||"").slice(0,10)||"날짜 미기재";
 const isCurrentMonth=d=>String(d||"").startsWith(year+"-"+String(month).padStart(2,"0"));
 const isCurrentYear=d=>String(d||"").startsWith(String(year));
-const addMsg=(text,who)=>{const el=document.createElement("div");el.className="ujbAiMsg "+(who==="user"?"ujbAiUser":"ujbAiBot");el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;};
+const addMsg=(text,who)=>{const el=document.createElement("div");el.className="ujbAiMsg "+(who==="user"?"ujbAiUser":"ujbAiBot");el.textContent=text;if(who!=="user"){const btn=document.createElement("button");btn.type="button";btn.id="ujbAiSpeak";btn.textContent="🔊 답변 듣기";btn.addEventListener("click",()=>speak(text));el.append(document.createElement("br"),btn);}messages.append(el);messages.scrollTop=messages.scrollHeight;};
 const getRows=async(section)=>{
  const cached=cache.get(section);if(cached&&Date.now()-cached.at<5000)return cached.value;
  if(typeof window.clubRequest!=="function")throw new Error("홈페이지 자료 조회 기능이 아직 준비되지 않았습니다. 화면을 새로고침해 주세요.");
@@ -136,8 +142,9 @@ if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
  return "현재 무료 도우미는 홈페이지 자료 조회와 통계, 메뉴 사용 안내를 지원합니다.\n\n이런 질문을 해보세요.\n• 이번 달 회비 미납자는?\n• 김도형 올해 출석횟수는?\n• 올해 출석 상위 회원은?\n• 이번 달 재정 결산을 알려줘.\n• 회원관리 사용법을 알려줘.\n\n자유로운 문서 작성과 복잡한 분석을 위한 외부 생성형 AI 연결은 별도 선택 기능으로 준비할 수 있습니다.";
 }
 async function submitQuestion(q){const question=q.trim();if(!question)return;addMsg(question,"user");input.value="";send.disabled=true;send.textContent="조회 중...";const loading=document.createElement("div");loading.className="ujbAiMsg ujbAiBot";loading.textContent="홈페이지 자료를 확인하고 있습니다…";messages.append(loading);try{loading.textContent=await answer(question);}catch(e){loading.textContent="자료를 확인하지 못했습니다.\n"+(e&&e.message?e.message:"잠시 후 다시 시도해 주세요.")+"\n\n해당 메뉴에 직접 들어가 자료가 정상적으로 보이는지도 확인해 주세요.";}finally{send.disabled=false;send.textContent="전송";messages.scrollTop=messages.scrollHeight;input.focus();}}
-overlay.querySelector("#ujbAiForm").addEventListener("submit",e=>{e.preventDefault();submitQuestion(input.value);});
-overlay.querySelector("#ujbAiClose").addEventListener("click",()=>overlay.style.display="none");
+overlay.querySelector("#ujbAiForm").addEventListener("submit",e=>{e.preventDefault();if(listening&&recognition)recognition.stop();submitQuestion(input.value);});
+mic.addEventListener("click",()=>{if(!recognition){addMsg("현재 브라우저에서는 음성 입력을 지원하지 않습니다. 삼성 인터넷 최신 버전 또는 크롬에서 이용해 주세요.","bot");return;}if(listening){recognition.stop();return;}try{stopSpeaking();recognition.start();}catch(e){addMsg("마이크를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.","bot");}});
+overlay.querySelector("#ujbAiClose").addEventListener("click",()=>{if(listening&&recognition)recognition.stop();stopSpeaking();overlay.style.display="none";});
 overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.style.display="none";});
 overlay.querySelectorAll("#ujbAiSuggestions button").forEach(b=>b.addEventListener("click",()=>submitQuestion(b.textContent)));
 fab.addEventListener("click",()=>{overlay.style.display="flex";if(!messages.children.length)addMsg("안녕하세요. 홈페이지 자료를 조회하고 메뉴 사용법을 안내하는 무료 도우미입니다.\n\n질문을 입력하거나 아래 예시를 눌러보세요.","bot");input.focus();});
