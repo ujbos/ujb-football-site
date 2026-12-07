@@ -74,7 +74,7 @@ async function answer(q){
   const rows=periodFilter(allRows,"event_date",periodQuestion);
   const compactQuestion=compact.replace(/(출석|참석|횟수|몇회|몇번|알려줘|알려주세요|확인해줘|확인해주세요|조회|회원|올해|금년|연간|2026년|내|나의|저의|제가|제)/g,"");
   let target=findNames(compact,roster)[0]||null;
-  const selfAsked=/(^|)(내|나의|저의|제가|제)(출석|참석|횟수)|\\b나\\b/.test(question.replace(/\\s/g,""));
+  const selfAsked=/(내|나의?|저의?|제가|제)(출석|참석|횟수)/.test(question.replace(/\\s/g,""));
   if(!target&&selfAsked){
    const current=member();
    target=roster.find(m=>(current.member_no&&String(m.member_no)===String(current.member_no))||(current.name&&String(m.name)===String(current.name)))||null;
