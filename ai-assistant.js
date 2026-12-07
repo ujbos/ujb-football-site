@@ -58,7 +58,7 @@ async function answer(q){
   if(!target)return "전화번호를 조회할 회원의 이름을 질문에 함께 입력해 주세요. 예: 김도형 전화번호 알려줘.";
   const phone=String(target.phone||"").trim();
   if(!phone)return target.name+" 회원의 전화번호가 홈페이지 회원정보에 등록되어 있지 않습니다.";
-  return target.name+" 회원 전화번호: "+phone+"\\n\\n로그인한 활동 회원에게 제공되는 회원 연락처입니다.";
+  return target.name+" 회원 전화번호: "+phone+"\n\n로그인한 활동 회원에게 제공되는 회원 연락처입니다.";
  }
  if(/회비|납부|미납|완납/.test(question)){
   const result=await getRows("dues"),rows=Array.isArray(result.rows)?result.rows:[],filtered=periodFilter(rows,"target_period",question),duesMembers=Array.isArray(result.duesMembers)?result.duesMembers:[],roster=duesMembers.length?duesMembers:await getRoster(),byNo=new Map(roster.map(m=>[String(m.member_no),m]));
