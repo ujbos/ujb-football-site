@@ -47,7 +47,7 @@ const howto={
 "자료실":"상단 메뉴에서 ‘자료실’을 누르면 회칙과 각종 자료를 확인할 수 있습니다."
 };
 function navigate(label){const nav=[...document.querySelectorAll("#homeBox nav button")];const target=nav.find(b=>b.textContent.trim().replace(/\s+/g,"")===label.replace(/\s+/g,""));if(target)target.click();}
-function periodFilter(rows,key,q){let filtered=rows;if(/올해|금년|연간|2026년/.test(q))filtered=filtered.filter(r=>isCurrentYear(r[key]));else if(/이번\s*달|이달|금월|월간/.test(q))filtered=filtered.filter(r=>isCurrentMonth(r[key]));return filtered;}
+function periodFilter(rows,key,q){let filtered=rows;if(/올해|금년|연간|2026년/.test(q))filtered=filtered.filter(r=>isCurrentYear(r[key])||String(r[key]||"").includes(year+"년"));else if(/이번\s*달|이달|금월|월간/.test(q)){const mm=String(month)+"월",mm2=String(month).padStart(2,"0");filtered=filtered.filter(r=>isCurrentMonth(r[key])||String(r[key]||"").includes(year+"년 "+mm)||String(r[key]||"").includes(year+"년"+mm)||String(r[key]||"").includes(year+"-"+mm2));}return filtered;}
 async function answer(q){
  const question=q.trim(),compact=question.replace(/\s/g,"");if(!question)return "질문을 입력해 주세요.";
  const wantsHowto=/어떻게|방법|어디서|어디에|사용법|수정|등록|삭제|다운로드|올리려|바꾸려/.test(question);
@@ -61,7 +61,7 @@ async function answer(q){
  }
  if(/출석|참석률|참석횟수/.test(question)){
   const [ar,roster]=await Promise.all([getRows("attendance"),getRoster()]);let rows=periodFilter(Array.isArray(ar.rows)?ar.rows:[],"event_date",question);
-  const names=findNames(compact,roster),target=names[0],countRows=rows.filter(r=>["참석","지각"].includes(String(r.att_status||r.status||"참석")));
+  const names=findNames(compact,roster),target=names[0],countRows=rows.filter(r=>String(r.att_status||r.status||"참석")==="참석");
   if(target){const saved=Number(target.annual_attendance_count),count=countRows.filter(r=>String(r.member_no)===String(target.member_no)||r.name===target.name).length,useSaved=/올해|금년|연간|2026년/.test(question)&&Number.isFinite(saved)&&saved>0?saved:count;return target.name+" 회원의 "+year+"년 출석횟수: "+useSaved+"회\n"+(useSaved===count?"현재 출석 기록을 기준으로 계산했습니다.":"회원관리의 연간 출석횟수 저장값을 기준으로 표시했습니다.");}
   const counts=new Map();countRows.forEach(r=>{const key=String(r.member_no||r.name||"");if(key)counts.set(key,(counts.get(key)||0)+1);});
   const totalMembers=roster.filter(m=>m.status==="활동").length,presentMembers=new Set(countRows.map(r=>String(r.member_no||r.name))).size;
