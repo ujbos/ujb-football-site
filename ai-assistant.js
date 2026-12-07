@@ -76,9 +76,15 @@ async function answer(q){
   return year+"년 출석 자료 조회 결과\n전체 활동회원: "+totalMembers+"명\n참석 기록이 있는 회원: "+presentMembers+"명\n행사별 참석 기록: "+countRows.length+"건\n\n※ 행사별 상세 내역은 출석 관리 메뉴에서 확인할 수 있습니다.";
  }
  if(/재정|수입|지출|결산|순수지|잔액/.test(question)){
-  const result=await getRows("finance");let rows=periodFilter(Array.isArray(result.rows)?result.rows:[],"tx_date",question);
-  const income=rows.filter(r=>r.tx_type==="수입").reduce((n,r)=>n+Number(r.amount||0),0),expense=rows.filter(r=>r.tx_type==="지출").reduce((n,r)=>n+Number(r.amount||0),0);
-  return "재정 조회 결과 ("+(/이번\s*달|이달|금월/.test(question)?"이번 달":/올해|2026년/.test(question)?"올해":"전체 조회 기간")+")\n수입: "+money(income)+"\n지출: "+money(expense)+"\n순수지: "+money(income-expense)+"\n거래: "+rows.length+"건\n\n※ 저장된 거래자료 기준이며 공식 결산은 재정관리의 기간별 결산을 확인해 주세요.";
+  const result=await getRows("finance"),allRows=Array.isArray(result.rows)?result.rows:[],snapshot=Array.isArray(result.snapshots)?result.snapshots[0]:null;
+  const periodRows=periodFilter(allRows,"tx_date",question);
+  const sum=(arr,type)=>arr.filter(r=>r.tx_type===type).reduce((n,r)=>n+(Number(r.amount)||0),0);
+  const income=sum(periodRows,"수입"),expense=sum(periodRows,"지출");
+  const afterBase=snapshot?allRows.filter(r=>String(r.tx_date||"")>String(snapshot.period_end||"")):allRows;
+  const currentBalance=snapshot?(Number(snapshot.closing_balance)||0)+sum(afterBase,"수입")-sum(afterBase,"지출"):sum(allRows,"수입")-sum(allRows,"지출");
+  const periodLabel=/이번\\s*달|이달|금월/.test(question)?"이번 달":/올해|금년|2026년/.test(question)?"올해":"전체 조회 기간";
+  const balanceBasis=snapshot?"기준 결산 잔액 + 기준일 이후 거래":"기준 결산자료가 없어 등록된 전체 거래의 누적 순수지";
+  return "재정 조회 결과 ("+periodLabel+")\\n기간 수입: "+money(income)+"\\n기간 지출: "+money(expense)+"\\n기간 순수지: "+money(income-expense)+"\\n현재 잔액: "+money(currentBalance)+"\\n현재 잔액 산출 기준: "+balanceBasis+"\\n거래 건수: "+periodRows.length+"건";
  }
  if(/회원|회원수|몇\s*명|누구/.test(question)){
   const rows=await getRoster(),active=rows.filter(r=>r.status==="활동"),found=findNames(compact,rows);
